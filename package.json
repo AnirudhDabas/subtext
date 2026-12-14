@@ -1,6 +1,7 @@
 {
   "name": "subtext",
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@10.34.1",
   "scripts": {
     "dev": "next dev -H 127.0.0.1",

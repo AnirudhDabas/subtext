@@ -75,4 +75,6 @@ pnpm test:e2e
 
 Automated tests use local fixtures and mocked inference. The example project was generated with live Cohere calls. English clips must be 0.5 to 90 seconds and at most 100 MiB. Prefer zero-origin H.264 MP4 with AAC. Review overlapping speech, names and semantic choices. There is no automatic speaker identification.
 
-See [dependency notices and licensing status](NOTICES.md).
+## License
+
+The [MIT License](LICENSE) applies only to original Subtext source code. Third-party dependencies, external assets, model weights and the Clavicular recording are excluded. See [notices and attributions](NOTICES.md).

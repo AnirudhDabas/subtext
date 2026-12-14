@@ -1,6 +1,6 @@
 # Notices
 
-The repository contains no license grant for the original Subtext code. Public visibility alone does not grant reuse rights. Third-party components retain their own terms.
+The [MIT License](LICENSE) applies only to original Subtext source code, copyright 2026 Anirudh Dabas. It grants no rights to third-party dependencies, external assets, model weights, example media or the Clavicular recording. Third-party licenses, attribution requirements and redistribution conditions remain in effect.
 
 ## Included assets
 
