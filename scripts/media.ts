@@ -34,6 +34,7 @@ export const args = parseArgs({
     project: str,
     out: str,
     mode: str,
+    intensity: str,
     rights: str,
     audio: str,
     report: str,

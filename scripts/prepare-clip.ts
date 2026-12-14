@@ -5,12 +5,15 @@ import { writeFileSync } from "node:fs";
 import { args, extract, json, main, metadata, pathFor, target } from "./media";
 import { annotate, transcribe } from "../lib/server/cohere";
 import { automaticMotion } from "../lib/server/motion";
+import { motionIntensity } from "../lib/core/motion";
 import { wordEnergy } from "../lib/media/energy";
 import { corrected, patches, MODEL } from "../lib/core/transcript";
 import { project, verify } from "../lib/core/project";
 main(async () => {
   const key = process.env.COHERE_API_KEY ?? "";
   if (!key && !args.cacheOnly) throw Error("Set COHERE_API_KEY in .env.local to prepare a clip.");
+  const intensity = motionIntensity.safeParse(args.intensity ?? "expressive");
+  if (!intensity.success) throw Error("Choose --intensity expressive or subtle.");
   const out = target(),
     path = pathFor("video"),
     media = await metadata(path);
@@ -24,7 +27,7 @@ main(async () => {
   if (!args.transcriptOnly && t.words.length) {
     try {
       if (!args.legacy && !review) {
-        const motion = await automaticMotion(key, view, memo);
+        const motion = await automaticMotion(key, view, memo, undefined, intensity.data);
         p = project(media, t, "cohere", fixes, [], "ready");
         p.kinetic = {
           ...motion,

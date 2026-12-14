@@ -14,6 +14,7 @@ import {
 import { ProjectError, type Project, type Mode, verify, project } from "../lib/core/project";
 import { parseVtt } from "../lib/core/vtt";
 import { type Cue, vtt } from "../lib/core/cues";
+import { motionIntensity } from "../lib/core/motion";
 import { wordEnergy } from "../lib/media/energy";
 import { audio, identify, conversion } from "../lib/media/browser";
 
@@ -176,6 +177,14 @@ async function post(path: string, body: BodyInit, signal: AbortSignal) {
   }
   return data;
 }
+const origins = {
+  approved: "Approved project restored.",
+  browser: "Browser copy restored.",
+  import: "Saved project loaded.",
+  edited: "Edited captions.",
+  transcribed: "New transcription from Cohere.",
+  generated: "New captions generated with Cohere.",
+};
 function Clip({ source, live }: { source: Source; live: boolean }) {
   const { file, data, rights } = source;
   const [external, track] = useState<Cue[]>();
@@ -184,6 +193,8 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
     [p, set] = useState<Project>(),
     [mode, select] = useState<Mode>("off");
   const [remembered, remember] = useState(false);
+  const [intensity, setIntensity] = useState<z.infer<typeof motionIntensity>>("expressive");
+  const [origin, describe] = useState<keyof typeof origins>();
   const [busy, stage] = useState(""),
     [message, tell] = useState(""),
     [attempts, count] = useState(0);
@@ -216,19 +227,20 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
     try {
       const raw = localStorage.getItem(storageKey(media));
       if (!raw || raw.length > 524288) throw Error();
-      restore(JSON.parse(raw), media);
+      restore(JSON.parse(raw), media, "browser");
     } catch {
       tell("Cannot read the browser copy. Open the saved project JSON.");
     }
   }
-  function restore(input: unknown, media: Media) {
+  function restore(input: unknown, media: Media, label: keyof typeof origins = "import") {
     try {
       const q = verify(input, media);
       track(undefined);
       set(q);
       token.current = "";
       select(q.enhancement.status === "ready" ? "enhanced" : "standard");
-      tell(q.cues.length ? "Saved project loaded." : "No speech found.");
+      describe(label);
+      tell(q.cues.length ? "" : "No speech found.");
     } catch (err) {
       tell(err instanceof ProjectError ? err.message : "Invalid project.");
     }
@@ -238,15 +250,48 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
     try {
       const info = await identify(file, v);
       if (!v.isConnected) return;
-      setMedia(info);
       if (data) restore(data, info);
       else {
+        let saved = false;
         try {
-          remember(localStorage.getItem(storageKey(info)) !== null);
+          saved = localStorage.getItem(storageKey(info)) !== null;
         } catch {
-          remember(false);
+          /* Browser storage is optional. */
         }
+        remember(saved);
+        if (
+          location.protocol === "http:" &&
+          ["localhost", "127.0.0.1"].includes(location.hostname)
+        ) {
+          const controller = new AbortController();
+          job.current = controller;
+          try {
+            const response = await fetch("/approved-project", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(info),
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+            });
+            if (response.status === 200) {
+              const input = await response.json();
+              if (!v.isConnected) return;
+              restore(input, info, "approved");
+              setMedia(info);
+              return;
+            }
+            if (response.status !== 204) throw Error();
+          } catch {
+            if (!v.isConnected) return;
+            tell(
+              "Cannot load the local approved project. Check its media and version or open the JSON.",
+            );
+            setMedia(info);
+            return;
+          }
+        }
+        if (saved) openLocal(info);
       }
+      setMedia(info);
     } catch (err) {
       tell(err instanceof Error && err.message.startsWith("Use a") ? err.message : conversion);
     }
@@ -273,6 +318,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
         count(0);
         track(undefined);
         set(current);
+        describe("transcribed");
         if (!choice.current) select("standard");
         if (!current.cues.length) {
           tell("No speech found.");
@@ -285,6 +331,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
         "annotate",
         JSON.stringify({
           plannerVersion: 2,
+          intensity,
           transcript: current.transcript,
           token: token.current,
           corrections: current.corrections,
@@ -314,6 +361,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
           : { scenes: answer.scenes };
       const q = verify({ ...current, enhancement: { model: MODEL, status: "ready" }, ...plan }, m);
       set(q);
+      describe("generated");
       if (!choice.current) select("enhanced");
       if (!q.scenes.length && !q.kinetic?.events.length)
         tell("No additional visual context needed.");
@@ -338,6 +386,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
     if (!p) return;
     set(project(p.media, p.transcript, p.provenance, f));
     select("standard");
+    describe("edited");
     tell("Saved locally. Visuals cleared.");
   }
   return (
@@ -359,6 +408,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
           }}
         />
       )}
+      {origin && <small role="status">{origins[origin]}</small>}
       <div className="actions">
         {busy ? (
           <>
@@ -376,7 +426,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
           </>
         ) : (
           <>
-            {m && !p && remembered && (
+            {m && remembered && origin !== "browser" && (
               <button type="button" onClick={() => openLocal(m)}>
                 Open browser copy
               </button>
@@ -392,20 +442,35 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
                 {remembered ? "Forget browser copy" : "Save in browser"}
               </button>
             )}
-            {live && m && p?.enhancement.status !== "ready" && (
+            {live && m && (
               <div className="consent">
                 <span>
-                  Only your audio and transcript are sent to Cohere for processing. Your video stays
-                  on this device.
+                  Generating captions sends audio and text to Cohere. Your video stays on this
+                  device.
                 </span>
-                {p && token.current && attempts < 2 && p.cues.length ? (
+                <label>
+                  Animation intensity
+                  <select
+                    aria-label="Animation intensity"
+                    value={intensity}
+                    onChange={(e) => setIntensity(motionIntensity.parse(e.target.value))}
+                  >
+                    <option value="expressive">Expressive</option>
+                    <option value="subtle">Subtle</option>
+                  </select>
+                </label>
+                {p &&
+                p.enhancement.status !== "ready" &&
+                token.current &&
+                attempts < 2 &&
+                p.cues.length ? (
                   <button className="primary" type="button" onClick={() => processClip(p)}>
                     Retry enhancement
                   </button>
                 ) : (
                   <button className="primary" type="button" onClick={() => processClip()}>
                     <ArrowUpFromLine />
-                    Generate new captions
+                    {p ? "Regenerate with Cohere" : "Generate new captions"}
                   </button>
                 )}
               </div>
@@ -445,6 +510,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
                     if (/\.vtt$/i.test(f.name)) {
                       track(parseVtt(raw, m.durationMs));
                       set(undefined);
+                      describe(undefined);
                       token.current = "";
                       select("standard");
                       tell("Local WebVTT captions.");
@@ -455,7 +521,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
                 }
               }}
             />
-            {!live && !p && !external && m && (
+            {!live && !external && !data && m && (
               <details>
                 <summary>Live captions disabled</summary>Open a saved project or plain WebVTT, or{" "}
                 <a href="/local.txt">set up local processing</a>.

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { clean, MODEL, type Transcript } from "./transcript";
 import { safeEnd, type Review } from "./review";
 
+export const motionIntensity = z.enum(["expressive", "subtle"]);
+export type MotionIntensity = z.infer<typeof motionIntensity>;
 export const effects = [
   "rise",
   "expand",
@@ -28,6 +30,7 @@ export const drawings = [
   "press",
   "thread",
   "link",
+  "tray",
 ] as const;
 const id = z.int().min(0).max(899);
 export const proposal = z.strictObject({

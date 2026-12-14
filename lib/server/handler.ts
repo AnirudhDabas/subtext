@@ -5,11 +5,13 @@ import { session, sign, verifyToken } from "./signing";
 import { reserve } from "./quota";
 import { transcribe, annotate } from "./cohere";
 import { type Transcript, corrected, MODEL, transcript, patches } from "../core/transcript";
+import { motionIntensity, type MotionIntensity } from "../core/motion";
 import { automaticMotion } from "./motion";
 import { validate } from "../media/wav";
 const input = z.strictObject({
   transcript,
   plannerVersion: z.literal(2).optional(),
+  intensity: motionIntensity.optional(),
   token: z.string().max(200),
   corrections: patches.optional(),
 });
@@ -36,6 +38,7 @@ export async function handle(req: Request, asr: boolean) {
         (config.redis ? "; Secure" : ""),
     );
     let kinetic = false;
+    let intensity: MotionIntensity | undefined;
     let nonce: string | undefined, t: Transcript | undefined;
     if (asr) {
       try {
@@ -46,6 +49,7 @@ export async function handle(req: Request, asr: boolean) {
     } else {
       const value = input.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)));
       kinetic = value.plannerVersion === 2;
+      intensity = value.intensity;
       nonce = verifyToken(secret, value.transcript, value.token);
       t = corrected(value.transcript, value.corrections ?? []);
       if (!t.words.length) throw new Problem(422, "silent", "No speech found.");
@@ -55,7 +59,13 @@ export async function handle(req: Request, asr: boolean) {
     try {
       if (t) {
         if (kinetic) {
-          const { groups, events } = await automaticMotion(key, t, undefined, req.signal);
+          const { groups, events } = await automaticMotion(
+            key,
+            t,
+            undefined,
+            req.signal,
+            intensity,
+          );
           return Response.json(
             { groups, events, status: "ready", plannerVersion: 2, model: MODEL },
             { headers },

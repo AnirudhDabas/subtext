@@ -50,6 +50,38 @@ export function interact(c: Context, poses: Pose[], event: Accent, t: number) {
     }
   }
   switch (art) {
+    case "tray": {
+      // The same folded card lands in a tray or lifts out on retrieval.
+      const up = effect === "rise";
+      const progress = smooth((u - 0.14) / 0.53);
+      const lift = up ? progress : 1 - progress;
+      const settle = Math.sin(Math.PI * clamp((u - 0.6) * 4));
+      c.scale(inOut, inOut);
+      c.translate(0, -3 + (up ? 0 : 4 * settle));
+      path(c, ink, paper, 4, [-53, -27], [-41, -44], [41, -44], [53, -27], [46, 0], [-46, 0]);
+      c.save();
+      c.translate(0, -9 - lift * 60);
+      c.rotate((up ? 1 : -1) * lift * 0.13);
+      path(c, paper, ink, 3, [-25, 0], [-25, -54], [10, -54], [25, -38], [25, 0]);
+      stroke(c, ink, 3, [9, -53], [9, -37], [24, -37]);
+      for (const y of [-28, -18]) stroke(c, ink, 3, [-14, y], [12, y]);
+      c.restore();
+      path(
+        c,
+        ink,
+        gold,
+        4,
+        [-53, -27],
+        [-23, -27],
+        [-15, -16],
+        [15, -16],
+        [23, -27],
+        [53, -27],
+        [46, 0],
+        [-46, 0],
+      );
+      break;
+    }
     case "pair": {
       const offset = tail.id === a.id ? 0 : Math.min(120, end);
       actor(c, -15 + 10 * rise, 0, 1.04 * inOut, {
