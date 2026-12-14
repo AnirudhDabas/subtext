@@ -14,7 +14,7 @@ test("development fixture is cached and makes no inference calls", async ({ page
 const root = "artifacts/fixtures/";
 async function load(p: Page, name: string) {
   await p.getByLabel("Video file").setInputFiles(root + name + ".mp4");
-  await expect(p.getByText("Open saved project")).toBeVisible();
+  await expect(p.getByRole("button", { name: "Open saved project or VTT" })).toBeVisible();
   await p.getByLabel("Project file").setInputFiles(root + name + ".json");
   await expect(p.getByText(/Synthetic fixture/)).toBeVisible();
 }
@@ -99,7 +99,7 @@ for (const mobile of [false, true])
     await expect(p.getByText("Locally corrected captions")).toBeVisible();
     for (const name of ["Download captions", "Download project"]) {
       const download = p.waitForEvent("download");
-      await p.getByText(name).click();
+      await p.getByRole("button", { name, exact: true }).click();
       await (await download).saveAs(
         "artifacts/test-downloads/" + (await download).suggestedFilename(),
       );

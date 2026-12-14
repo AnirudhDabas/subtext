@@ -1,6 +1,17 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FolderOpen, Download, FileInput, TextCursorInput, X, ArrowUpFromLine } from "lucide-react";
+import {
+  type LucideIcon,
+  Bookmark,
+  BookmarkMinus,
+  History,
+  FolderOpen,
+  Download,
+  FileInput,
+  TextCursorInput,
+  X,
+  ArrowUpFromLine,
+} from "lucide-react";
 import { z } from "zod";
 import { Player } from "./Player";
 import {
@@ -185,6 +196,32 @@ const origins = {
   transcribed: "New transcription from Cohere.",
   generated: "New captions generated with Cohere.",
 };
+function ProjectButton({
+  label,
+  short,
+  icon: Icon,
+  onClick,
+}: {
+  label: string;
+  short: string;
+  icon: LucideIcon;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="project-action"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon />
+      <span>{label}</span>
+      <span className="short">{short}</span>
+    </button>
+  );
+}
+
 function Clip({ source, live }: { source: Source; live: boolean }) {
   const { file, data, rights } = source;
   const [external, track] = useState<Cue[]>();
@@ -390,7 +427,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
     tell("Saved locally. Visuals cleared.");
   }
   return (
-    <>
+    <div className="clip">
       {url && (
         <Player
           external={external}
@@ -408,135 +445,148 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
           }}
         />
       )}
-      {origin && <small role="status">{origins[origin]}</small>}
-      <div className="actions">
-        {busy ? (
-          <>
-            <span role="status">{busy}</span>
-            <button
-              type="button"
-              onClick={() => {
-                job.current?.abort();
-                stage("");
-                tell("Cancelled.");
-              }}
-            >
-              Cancel
-            </button>
-          </>
-        ) : (
-          <>
-            {m && remembered && origin !== "browser" && (
-              <button type="button" onClick={() => openLocal(m)}>
-                Open browser copy
+      <div className="tools">
+        <div className="notices">
+          {origin && <small role="status">{origins[origin]}</small>}
+          <div role="status">{message}</div>
+          {p?.provenance === "synthetic-fixture" && (
+            <small>Synthetic fixture. Manually timed test captions.</small>
+          )}
+          {!!p?.corrections.length && <small>Locally corrected captions</small>}
+          {rights && <small>{rights}</small>}
+        </div>
+        <div className="actions">
+          {busy ? (
+            <>
+              <span role="status">{busy}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  job.current?.abort();
+                  stage("");
+                  tell("Cancelled.");
+                }}
+              >
+                Cancel
               </button>
-            )}
-            {m && (
-              <button type="button" onClick={() => importer.current?.click()}>
-                <FileInput />
-                Open saved project or VTT
-              </button>
-            )}
-            {m && (remembered || p) && !data && (
-              <button type="button" onClick={() => storeLocal(m, remembered ? undefined : p)}>
-                {remembered ? "Forget browser copy" : "Save in browser"}
-              </button>
-            )}
-            {live && m && (
-              <div className="consent">
-                <span>
-                  Generating captions sends audio and text to Cohere. Your video stays on this
-                  device.
-                </span>
-                <label>
-                  Animation intensity
-                  <select
-                    aria-label="Animation intensity"
-                    value={intensity}
-                    onChange={(e) => setIntensity(motionIntensity.parse(e.target.value))}
-                  >
-                    <option value="expressive">Expressive</option>
-                    <option value="subtle">Subtle</option>
-                  </select>
-                </label>
-                {p &&
-                p.enhancement.status !== "ready" &&
-                token.current &&
-                attempts < 2 &&
-                p.cues.length ? (
-                  <button className="primary" type="button" onClick={() => processClip(p)}>
-                    Retry enhancement
-                  </button>
-                ) : (
-                  <button className="primary" type="button" onClick={() => processClip()}>
-                    <ArrowUpFromLine />
-                    {p ? "Regenerate with Cohere" : "Generate new captions"}
-                  </button>
-                )}
-              </div>
-            )}
-            {p && (
-              <>
-                <Correction p={p} edit={edit} />
-                <button type="button" onClick={() => save("captions.vtt", vtt(p.cues), "text/vtt")}>
-                  <Download />
-                  Download captions
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    save("subtext.project.json", JSON.stringify(p), "application/json")
+            </>
+          ) : (
+            <>
+              {m && remembered && origin !== "browser" && (
+                <ProjectButton
+                  icon={History}
+                  label="Open browser copy"
+                  short="Reopen"
+                  onClick={() => openLocal(m)}
+                />
+              )}
+              {m && (
+                <ProjectButton
+                  icon={FileInput}
+                  label="Open saved project or VTT"
+                  short="Import"
+                  onClick={() => importer.current?.click()}
+                />
+              )}
+              {m && (remembered || p) && !data && (
+                <ProjectButton
+                  icon={remembered ? BookmarkMinus : Bookmark}
+                  label={remembered ? "Forget browser copy" : "Save in browser"}
+                  short={remembered ? "Forget" : "Save"}
+                  onClick={() => storeLocal(m, remembered ? undefined : p)}
+                />
+              )}
+              {p && (
+                <>
+                  <Correction p={p} edit={edit} />
+                  <ProjectButton
+                    icon={Download}
+                    label="Download captions"
+                    short="VTT"
+                    onClick={() => save("captions.vtt", vtt(p.cues), "text/vtt")}
+                  />
+                  <ProjectButton
+                    icon={Download}
+                    label="Download project"
+                    short="Project"
+                    onClick={() =>
+                      save("subtext.project.json", JSON.stringify(p), "application/json")
+                    }
+                  />
+                </>
+              )}
+              {live && m && (
+                <div className="consent">
+                  <span>
+                    Generating captions sends audio and text to Cohere. Your video stays on this
+                    device.
+                  </span>
+                  <label>
+                    <span>Animation intensity</span>
+                    <select
+                      aria-label="Animation intensity"
+                      value={intensity}
+                      onChange={(e) => setIntensity(motionIntensity.parse(e.target.value))}
+                    >
+                      <option value="expressive">Expressive</option>
+                      <option value="subtle">Subtle</option>
+                    </select>
+                  </label>
+                  {p &&
+                  p.enhancement.status !== "ready" &&
+                  token.current &&
+                  attempts < 2 &&
+                  p.cues.length ? (
+                    <button className="primary" type="button" onClick={() => processClip(p)}>
+                      Retry enhancement
+                    </button>
+                  ) : (
+                    <button className="primary" type="button" onClick={() => processClip()}>
+                      <ArrowUpFromLine />
+                      {p ? "Regenerate with Cohere" : "Generate new captions"}
+                    </button>
+                  )}
+                </div>
+              )}
+              <input
+                hidden
+                type="file"
+                aria-label="Project file"
+                accept=".json,.vtt"
+                ref={importer}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (m && f) {
+                    if (!f.size) return tell("The project file is empty.");
+                    if (f.size > 524288) return tell("Project exceeds 512 KiB.");
+                    try {
+                      const raw = await f.text();
+                      if (/\.vtt$/i.test(f.name)) {
+                        track(parseVtt(raw, m.durationMs));
+                        set(undefined);
+                        describe(undefined);
+                        token.current = "";
+                        select("standard");
+                        tell("Local WebVTT captions.");
+                      } else restore(JSON.parse(raw), m);
+                    } catch {
+                      tell("Choose matching project JSON or plain WebVTT.");
+                    }
                   }
-                >
-                  <Download />
-                  Download project
-                </button>
-              </>
-            )}
-            <input
-              hidden
-              type="file"
-              aria-label="Project file"
-              accept=".json,.vtt"
-              ref={importer}
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (m && f) {
-                  if (!f.size) return tell("The project file is empty.");
-                  if (f.size > 524288) return tell("Project exceeds 512 KiB.");
-                  try {
-                    const raw = await f.text();
-                    if (/\.vtt$/i.test(f.name)) {
-                      track(parseVtt(raw, m.durationMs));
-                      set(undefined);
-                      describe(undefined);
-                      token.current = "";
-                      select("standard");
-                      tell("Local WebVTT captions.");
-                    } else restore(JSON.parse(raw), m);
-                  } catch {
-                    tell("Choose matching project JSON or plain WebVTT.");
-                  }
-                }
-              }}
-            />
-            {!live && !external && !data && m && (
-              <details>
-                <summary>Live captions disabled</summary>Open a saved project or plain WebVTT, or{" "}
-                <a href="/local.txt">set up local processing</a>.
-              </details>
-            )}
-          </>
-        )}
+                }}
+              />
+              {!live && !external && !data && m && (
+                <details>
+                  <summary>Live captions disabled</summary>Open a saved project or plain WebVTT, or{" "}
+                  <a href="/local.txt">set up local processing</a>.
+                </details>
+              )}
+            </>
+          )}
+        </div>
       </div>
-      <div role="status">{message}</div>
-      {p?.provenance === "synthetic-fixture" && (
-        <small>Synthetic fixture. Manually timed test captions.</small>
-      )}
-      {!!p?.corrections.length && <small>Locally corrected captions</small>}
-      {rights && <small>{rights}</small>}
-    </>
+    </div>
   );
 }
 function Correction({ p, edit }: { p: Project; edit: (f: Fixes) => void }) {
@@ -545,17 +595,16 @@ function Correction({ p, edit }: { p: Project; edit: (f: Fixes) => void }) {
     [err, warn] = useState("");
   return (
     <>
-      <button
-        type="button"
+      <ProjectButton
+        icon={TextCursorInput}
+        label="Correct captions"
+        short="Edit"
         onClick={() => {
           change(p.corrections);
           warn("");
           dialog.current?.showModal();
         }}
-      >
-        <TextCursorInput />
-        Correct captions
-      </button>
+      />
       <dialog ref={dialog} aria-label="Correct captions">
         <h2>Correct captions</h2>
         <p>Replace up to 10 words. Saving clears illustrations and keeps the timing.</p>

@@ -129,3 +129,56 @@ test("approval wins over browser copy, regeneration requests fresh words and nev
   await expect(page.getByText("Approved project restored.")).toBeVisible();
   expect([restores, transcriptions, plans]).toEqual([2, 1, 1]);
 });
+
+test("upload and playback fit one viewport, including short landscape screens", async ({
+  page,
+}) => {
+  const sizes = [
+    [1366, 768],
+    [1280, 720],
+    [1024, 768],
+    [768, 1024],
+    [390, 844],
+    [375, 667],
+    [320, 568],
+    [844, 390],
+    [568, 320],
+  ];
+  async function checkLayout() {
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const problems = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const root = document.documentElement;
+        const errors: string[] = [];
+        if (root.scrollHeight > innerHeight || root.scrollWidth > innerWidth)
+          errors.push("page scroll");
+        const footer = document.querySelector("footer")?.getBoundingClientRect();
+        const header = document.querySelector("header")?.getBoundingClientRect();
+        if (!header || !footer) return ["missing page chrome"];
+        for (const el of document.querySelectorAll<HTMLElement>(
+          ".empty > *, .player, .tools, .controls button, .actions button, .consent select, .pop",
+        )) {
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          if (r.left < 0 || r.right > innerWidth || r.top < header.bottom || r.bottom > footer.top)
+            errors.push(el.getAttribute("aria-label") || el.className);
+        }
+        return errors;
+      });
+      expect(problems, width + "x" + height).toEqual([]);
+    }
+  }
+  await page.route("**/approved-project", (r) => r.fulfill({ status: 204 }));
+  await page.goto("http://127.0.0.1:3101/");
+  await checkLayout();
+  await page.getByLabel("Video file").setInputFiles(clip);
+  await expect(page.getByText("Generate new captions")).toBeVisible();
+  await checkLayout();
+  await page.getByLabel("Project file").setInputFiles(saved);
+  await expect(page.getByLabel("Captions: enhanced")).toBeVisible();
+  await page.getByRole("button", { name: "Save in browser" }).click();
+  await page.getByLabel("Playback settings").click();
+  await checkLayout();
+  await expect(page.getByRole("button", { name: "Download project" })).toBeInViewport({ ratio: 1 });
+});

@@ -31,7 +31,37 @@ body {
 main {
   width: min(1120px, 94%);
   margin: auto;
-  padding: clamp(20px, 5vh, 56px) 0 36px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: clamp(6px, 2dvh, 24px) 0;
+  gap: clamp(6px, 1.5dvh, 18px);
+}
+/* Reserve room for controls and notices. Only the video or empty state shrinks. */
+main > :not(.clip, .empty) {
+  flex: none;
+}
+.clip {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+.tools {
+  flex: none;
+  container-type: inline-size;
+}
+.notices {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
+  column-gap: 14px;
+  font-size: 12px;
+}
+.notices > :empty {
+  display: none;
 }
 header,
 header div,
@@ -46,7 +76,6 @@ label {
 }
 header {
   justify-content: space-between;
-  margin-bottom: 22px;
   min-height: 44px;
 }
 h1 {
@@ -67,6 +96,9 @@ header span,
 small {
   font-size: 13px;
 }
+small {
+  display: block;
+}
 .empty span,
 .time span {
   color: var(--muted);
@@ -75,7 +107,6 @@ small {
 footer {
   font-size: 12px;
   text-align: center;
-  margin-top: 22px;
 }
 button,
 select,
@@ -140,7 +171,6 @@ dialog {
 .empty,
 .player {
   border-radius: 14px;
-  overflow: hidden;
   background: #090a0b;
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -149,9 +179,8 @@ dialog {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 16 / 9;
-  min-height: 360px;
-  max-height: 73svh;
+  height: min(52.875vw, 630px, 73dvh);
+  min-height: 0;
   text-align: center;
   width: 100%;
   padding: 20px;
@@ -172,15 +201,26 @@ h2 {
 .player {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 .frame {
   position: relative;
-  height: min(52.875vw, 630px, calc(100svh - 270px));
-  min-height: 150px;
+  height: min(52.875vw, 630px);
+  min-height: 120px;
   background: #090a0b;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  overflow: hidden;
+}
+.frame:has(:where(video.square)) {
+  height: min(94vw, 100dvh);
 }
 .frame:has(:where(video.portrait)) {
-  height: 70svh;
+  height: 100dvh;
+}
+.controls,
+.player > small {
+  flex: none;
 }
 video,
 canvas,
@@ -214,6 +254,8 @@ canvas[hidden] {
 }
 .controls {
   position: relative;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
   background: #18191b;
   padding: 11px 10px 5px;
   font-size: 13px;
@@ -278,25 +320,82 @@ select {
   flex-wrap: wrap;
   gap: 6px;
   font-size: 13px;
-  margin: 14px 0;
 }
 .actions {
   color: #d9d9db;
+  justify-content: center;
 }
-.actions button:first-child {
-  margin-left: -10px;
+.project-action .short {
+  display: none;
+}
+.consent {
+  width: 100%;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.consent > span {
+  flex: 1 1 230px;
+  font-size: 12px;
+  text-wrap: balance;
 }
 .consent label {
   gap: 8px;
 }
-.consent {
-  width: 100%;
-  justify-content: space-between;
-  margin: 0;
+.notices small {
+  font-size: inherit;
 }
-small {
-  display: block;
-  margin-top: 6px;
+@container (max-width: 1060px) {
+  .actions {
+    gap: 4px;
+  }
+  .actions:has(.project-action ~ .project-action) .project-action {
+    flex: 1 1 0;
+    max-width: 116px;
+    flex-direction: column;
+    padding: 4px 0;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .actions:has(.project-action ~ .project-action) .project-action span {
+    display: none;
+  }
+  .actions:has(.project-action ~ .project-action) .project-action .short {
+    display: block;
+  }
+}
+@container (max-width: 760px) {
+  .consent label span {
+    display: none;
+  }
+  .consent .primary {
+    padding: 0 12px;
+  }
+}
+@container (max-width: 600px) {
+  .consent {
+    gap: 6px;
+    justify-content: center;
+  }
+  .consent > span {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .consent select {
+    min-height: 44px;
+  }
+}
+@container (max-width: 370px) {
+  .consent .primary {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .consent .primary svg {
+    display: none;
+  }
+  .actions:has(.project-action ~ .project-action) .project-action {
+    font-size: 11px;
+  }
 }
 dialog {
   color: inherit;
@@ -320,7 +419,7 @@ dialog h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  max-height: 50svh;
+  max-height: min(50svh, max(60px, 100dvh - 235px));
   overflow: auto;
   padding: 5px;
 }
@@ -341,10 +440,7 @@ dialog h2 {
 @media (max-width: 620px) {
   main {
     width: calc(100% - 28px);
-    padding-top: 15px;
-  }
-  header {
-    margin-bottom: 15px;
+    padding-block: 8px;
   }
   header span {
     font-size: 11px;
@@ -354,7 +450,7 @@ dialog h2 {
     gap: 7px;
   }
   .empty {
-    min-height: 55svh;
+    height: 55dvh;
   }
   .volume,
   .mode {
@@ -377,30 +473,88 @@ dialog h2 {
   .time {
     margin-left: 2px;
   }
-  .actions {
-    gap: 0;
-  }
-  .actions button {
-    padding: 0 8px;
-    font-size: 12px;
-  }
-  .actions button:first-child {
-    margin-left: 0;
-  }
-  .consent {
-    gap: 14px;
-  }
-  .consent .primary {
-    padding: 0 18px;
-  }
   .frame {
     height: calc((100vw - 28px) * 0.5625);
   }
   .frame:has(:where(video.square)) {
-    height: min(calc(100vw - 28px), 70svh);
+    height: calc(100vw - 28px);
   }
   .frame:has(:where(video.portrait)) {
-    height: min(calc((100vw - 28px) * 1.778), 65svh);
+    height: calc((100vw - 28px) * 1.778);
+  }
+}
+@media (max-height: 550px) {
+  main {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .empty {
+    height: 100%;
+    padding: 8px;
+  }
+  .emblem {
+    display: none;
+  }
+  .empty h2 {
+    margin: 0 0 10px;
+  }
+  .empty span {
+    margin-top: 6px;
+  }
+}
+@media (max-height: 550px) and (min-width: 540px) {
+  .clip {
+    flex-direction: row;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+  }
+  .tools {
+    width: clamp(252px, 37%, 380px);
+  }
+  .consent select {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .consent .primary {
+    padding-inline: 5px;
+  }
+  .player:not(.full):not(:fullscreen) {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+  .frame {
+    flex: 1;
+  }
+  .volume,
+  .mode {
+    display: none;
+  }
+  .pop label.mobile-volume {
+    display: flex;
+  }
+  .time span {
+    display: none;
+  }
+  .controls {
+    padding: 8px 2px 0;
+    gap: 0;
+  }
+  .controls button {
+    min-width: min(44px, 7.6vw);
+    padding: 0;
+  }
+}
+@media (max-height: 400px) and (min-width: 540px) {
+  .notices,
+  .consent > span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 355px) {
+  footer {
+    font-size: 11px;
   }
 }
 @media (max-width: 325px) {
