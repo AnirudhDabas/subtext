@@ -15,9 +15,9 @@ import { cues } from "./cues";
 import { compileScenes, type Scene } from "./plan";
 export type Mode = "off" | "standard" | "enhanced";
 const envelope = z.strictObject({
-  version: z.literal(1),
-  rendererVersion: z.literal(1),
-  plannerVersion: z.literal(1),
+  version: z.literal([1, 2]),
+  rendererVersion: z.literal([1, 2]),
+  plannerVersion: z.literal([1, 2]),
   provenance: z.enum(["cohere", "synthetic-fixture"]),
   media,
   transcript,
@@ -76,9 +76,42 @@ function matches(a: unknown, b: unknown): boolean {
     Object.entries(a).every(([k, v]) => Object.hasOwn(b, k) && matches(v, Reflect.get(b, k)))
   );
 }
-export function verify(input: unknown, m: Media) {
+export class ProjectError extends Error {}
+
+export function verify(input: unknown, m: Media): Project {
+  try {
+    return reconstruct(input, m);
+  } catch (err) {
+    if (err instanceof ProjectError) throw err;
+    throw new ProjectError("Invalid project. Choose a complete Subtext project JSON.");
+  }
+}
+
+function reconstruct(input: unknown, m: Media) {
+  const versions = z
+    .object({
+      version: z.int(),
+      rendererVersion: z.int(),
+      plannerVersion: z.int(),
+      kinetic: z.object({ version: z.int() }).optional(),
+    })
+    .parse(input);
+  const { version, rendererVersion, plannerVersion, kinetic: motion } = versions;
+  if (
+    (version !== 1 && version !== 2) ||
+    rendererVersion !== version ||
+    plannerVersion !== version ||
+    (motion && motion.version !== 2) ||
+    (version === 2 && !motion)
+  )
+    throw new ProjectError(
+      "Unsupported project or renderer version. Use the matching Subtext release.",
+    );
   const p = envelope.parse(input);
-  if (!matches(p.media, m)) throw Error("Different video");
+  if (!matches(p.media, m))
+    throw new ProjectError(
+      "Different video. Open the exact original file used to save this project.",
+    );
   const t = corrected(p.transcript, p.corrections);
   const events = p.scenes.map((raw) => {
     const e = raw as Scene;
@@ -117,7 +150,10 @@ export function verify(input: unknown, m: Media) {
       throw Error("Incompatible motion project");
     checkMotion(t, p.kinetic, p.review);
     rebuilt.kinetic = p.kinetic;
+    // Early kinetic projects used the legacy container. Only the nested motion track was versioned.
+    rebuilt.version = rebuilt.plannerVersion = rebuilt.rendererVersion = p.version;
   }
   if (!matches(rebuilt, p)) throw Error("Invalid project");
+  if (p.kinetic) rebuilt.version = rebuilt.plannerVersion = rebuilt.rendererVersion = 2;
   return rebuilt;
 }

@@ -11,7 +11,7 @@ import {
   corrected,
   MODEL,
 } from "../lib/core/transcript";
-import { type Project, type Mode, verify, project } from "../lib/core/project";
+import { ProjectError, type Project, type Mode, verify, project } from "../lib/core/project";
 import { parseVtt } from "../lib/core/vtt";
 import { type Cue, vtt } from "../lib/core/cues";
 import { wordEnergy } from "../lib/media/energy";
@@ -170,7 +170,10 @@ async function post(path: string, body: BodyInit, signal: AbortSignal) {
     signal,
   });
   const data = await r.json();
-  if (!r.ok) throw new Failure(data.error.message);
+  if (!r.ok) {
+    const wait = r.status === 429 && data.error.retryAfterSeconds;
+    throw new Failure(data.error.message + (wait ? " Retry in " + wait + " seconds." : ""));
+  }
   return data;
 }
 function Clip({ source, live }: { source: Source; live: boolean }) {
@@ -180,6 +183,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
     [m, setMedia] = useState<Media>(),
     [p, set] = useState<Project>(),
     [mode, select] = useState<Mode>("off");
+  const [remembered, remember] = useState(false);
   const [busy, stage] = useState(""),
     [message, tell] = useState(""),
     [attempts, count] = useState(0);
@@ -196,6 +200,27 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
       URL.revokeObjectURL(u);
     };
   }, [file]);
+  // Only cache on explicit request. A hit never authorizes inference or automatic replacement.
+  const storageKey = (media: Media) => "subtext:project:" + media.sha256;
+  function storeLocal(media: Media, project?: Project) {
+    try {
+      if (project) localStorage.setItem(storageKey(media), JSON.stringify(project));
+      else localStorage.removeItem(storageKey(media));
+      remember(!!project);
+      tell(project ? "Project and transcript saved in this browser." : "Browser copy removed.");
+    } catch {
+      tell("Browser storage unavailable. Download the project JSON instead.");
+    }
+  }
+  function openLocal(media: Media) {
+    try {
+      const raw = localStorage.getItem(storageKey(media));
+      if (!raw || raw.length > 524288) throw Error();
+      restore(JSON.parse(raw), media);
+    } catch {
+      tell("Cannot read the browser copy. Open the saved project JSON.");
+    }
+  }
   function restore(input: unknown, media: Media) {
     try {
       const q = verify(input, media);
@@ -203,9 +228,9 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
       set(q);
       token.current = "";
       select(q.enhancement.status === "ready" ? "enhanced" : "standard");
-      tell(q.cues.length ? "" : "No speech found.");
-    } catch {
-      tell("Invalid project or different video. Choose the matching project JSON.");
+      tell(q.cues.length ? "Saved project loaded." : "No speech found.");
+    } catch (err) {
+      tell(err instanceof ProjectError ? err.message : "Invalid project.");
     }
   }
   async function loaded(v: HTMLVideoElement) {
@@ -215,6 +240,13 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
       if (!v.isConnected) return;
       setMedia(info);
       if (data) restore(data, info);
+      else {
+        try {
+          remember(localStorage.getItem(storageKey(info)) !== null);
+        } catch {
+          remember(false);
+        }
+      }
     } catch (err) {
       tell(err instanceof Error && err.message.startsWith("Use a") ? err.message : conversion);
     }
@@ -344,6 +376,22 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
           </>
         ) : (
           <>
+            {m && !p && remembered && (
+              <button type="button" onClick={() => openLocal(m)}>
+                Open browser copy
+              </button>
+            )}
+            {m && (
+              <button type="button" onClick={() => importer.current?.click()}>
+                <FileInput />
+                Open saved project or VTT
+              </button>
+            )}
+            {m && (remembered || p) && !data && (
+              <button type="button" onClick={() => storeLocal(m, remembered ? undefined : p)}>
+                {remembered ? "Forget browser copy" : "Save in browser"}
+              </button>
+            )}
             {live && m && p?.enhancement.status !== "ready" && (
               <div className="consent">
                 <span>
@@ -357,7 +405,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
                 ) : (
                   <button className="primary" type="button" onClick={() => processClip()}>
                     <ArrowUpFromLine />
-                    {p ? "Reprocess audio" : "Generate captions"}
+                    Generate new captions
                   </button>
                 )}
               </div>
@@ -380,12 +428,6 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
                 </button>
               </>
             )}
-            {m && (
-              <button type="button" onClick={() => importer.current?.click()}>
-                <FileInput />
-                Import project or VTT
-              </button>
-            )}
             <input
               hidden
               type="file"
@@ -396,6 +438,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
                 const f = e.target.files?.[0];
                 e.target.value = "";
                 if (m && f) {
+                  if (!f.size) return tell("The project file is empty.");
                   if (f.size > 524288) return tell("Project exceeds 512 KiB.");
                   try {
                     const raw = await f.text();
@@ -414,8 +457,8 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
             />
             {!live && !p && !external && m && (
               <details>
-                <summary>Live captions disabled</summary>Import a matching project or plain WebVTT,
-                or <a href="/local.txt">set up local processing</a>.
+                <summary>Live captions disabled</summary>Open a saved project or plain WebVTT, or{" "}
+                <a href="/local.txt">set up local processing</a>.
               </details>
             )}
           </>

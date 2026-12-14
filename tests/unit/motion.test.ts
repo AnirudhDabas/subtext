@@ -107,6 +107,45 @@ test("overhead press lifts above its anchor and clears on the end frame", () => 
   expect(barPixels(1150)).toBe(lifted);
 });
 
+test("legacy kinetic plans migrate without changing the stored track", () => {
+  const legacy = { ...p, version: 1, rendererVersion: 1, plannerVersion: 1 };
+  const restored = verify(legacy, media);
+  expect(restored).toMatchObject({ version: 2, plannerVersion: 2, rendererVersion: 2, kinetic: k });
+  expect(verify(JSON.parse(JSON.stringify(restored)), media)).toEqual(restored);
+  expect(() => verify({ ...p, version: 8 }, media)).toThrow("Unsupported");
+  expect(() => verify({ ...p, rendererVersion: 1 }, media)).toThrow("Unsupported");
+  expect(() => verify({ ...p, kinetic: undefined }, media)).toThrow("Unsupported");
+  expect(() => verify(p, { ...media, sha256: "f".repeat(64) })).toThrow("Different video");
+});
+
+test("untrusted accents need matching tokens and confidence, with contextual art suppression", async () => {
+  const candidate = {
+    ...accent,
+    subject: "technical",
+    confidence: "high",
+    anchorText: "step",
+    art: "weight",
+  };
+  const plan = (events: unknown[]) => planMotion("unused", t, k.groups, async () => ({ events }));
+  expect(await plan([])).toEqual([]);
+  expect(
+    await plan([
+      { ...candidate, confidence: "low" },
+      { ...candidate, anchorText: "missing" },
+    ]),
+  ).toEqual([]);
+  expect(await plan([candidate])).toEqual([{ ...accent, art: "none" }]);
+  expect(
+    await plan([{ ...candidate, art: "exit", subject: "people", confidence: "medium" }]),
+  ).toEqual([{ ...accent, art: "none" }]);
+  expect(await plan([{ ...candidate, art: "pair", subject: "people" }])).toEqual([
+    { ...accent, art: "pair" },
+  ]);
+  expect(frame(typeset(c, { ...p, kinetic: { ...k, events: [] } }), 610).poses.at(-1)?.active).toBe(
+    true,
+  );
+});
+
 test("log RMS normalization is bounded and uses the supplied sample window", () => {
   const samples = new Float32Array(16000);
   samples.fill(0.15, 3200, 6400);
@@ -121,7 +160,9 @@ test("Command plans only structured events on numbered phrases and does not acce
   const events = await planMotion("unused", t, k.groups, async (body) => {
     expect(body).toMatchObject({ model: MODEL, response_format: { type: "json_object" } });
     expect(JSON.stringify(body)).toContain("3=step");
-    return { events: [accent] };
+    return {
+      events: [{ ...accent, subject: "athletics", confidence: "high", anchorText: "step" }],
+    };
   });
   expect(events).toEqual([accent]);
   await expect(

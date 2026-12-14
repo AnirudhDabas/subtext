@@ -5,7 +5,7 @@ const base = "http://127.0.0.1:3101",
 const story = JSON.parse(readFileSync(root + "delayed.json", "utf8"));
 const upload = async (p: Page, file = "delayed.mp4") => {
   await p.getByLabel("Video file").setInputFiles(root + file);
-  await expect(p.getByText("Generate captions")).toBeVisible();
+  await expect(p.getByText("Generate new captions")).toBeVisible();
 };
 test("real browser WAV, retained Standard, retry and explicit Off", async ({ page: p }) => {
   let onset = -1,
@@ -39,7 +39,7 @@ test("real browser WAV, retained Standard, retry and explicit Off", async ({ pag
   await p.goto(base);
   await upload(p);
   expect(calls).toBe(0);
-  await p.getByText("Generate captions").click();
+  await p.getByText("Generate new captions").click();
   await expect(p.getByText(/Visual captions unavailable/)).toBeVisible();
   expect(Math.abs(onset - 1.25)).toBeLessThan(0.04);
   await expect(p.getByLabel("Captions: standard")).toBeVisible();
@@ -68,7 +68,7 @@ test("browser requests a word track and downloads a replayable energy plan", asy
   });
   await p.goto(base);
   await upload(p);
-  await p.getByText("Generate captions").click();
+  await p.getByText("Generate new captions").click();
   await expect(p.getByLabel("Captions: enhanced")).toBeVisible();
   const pending = p.waitForEvent("download");
   await p.getByText("Download project").click();
@@ -95,14 +95,14 @@ test("cancel, replacement and silent response", async ({ page: p }) => {
   await p.goto(base);
   await upload(p);
   for (let i = 0; i < 2; i++) {
-    await p.getByText("Generate captions").click();
+    await p.getByText("Generate new captions").click();
     await expect.poll(() => calls).toBe(i + 1);
     if (i === 0) {
       await p.getByText("Cancel", { exact: true }).click();
       await expect(p.getByText("Cancelled.")).toBeVisible();
     } else await upload(p, "quiet.mp4");
   }
-  await p.getByText("Generate captions").click();
+  await p.getByText("Generate new captions").click();
   await expect(p.getByText("No speech found.")).toBeVisible();
   expect(calls).toBe(3);
 });
@@ -110,10 +110,10 @@ test("unsupported timeline, missing audio and invalid files", async ({ page: p }
   await p.route("**/api/**", (r) => r.abort());
   await p.goto(base);
   await upload(p, "no-audio.mp4");
-  await p.getByText("Generate captions").click();
+  await p.getByText("Generate new captions").click();
   await expect(p.getByText(/No audio track/)).toBeVisible();
   await upload(p, "offset.mp4");
-  await p.getByText("Generate captions").click();
+  await p.getByText("Generate new captions").click();
   await expect(p.getByText(/zero-origin/)).toBeVisible();
   await p
     .getByLabel("Video file")

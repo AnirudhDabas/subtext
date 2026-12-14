@@ -1,5 +1,5 @@
 Run the source locally with Node 24 and pnpm.
 Copy .env.example to .env.local. Set SUBTEXT_LIVE_MODE=local, a random signing secret and your own Cohere API key.
 Run pnpm install and pnpm dev. Open http://127.0.0.1:3000.
-Use Generate captions only for audio you have permission to process. Provider charges and terms may apply.
-For offline viewing, open the original video and import its matching project JSON.
+Use Generate new captions only for audio you have permission to process. Provider charges and terms may apply.
+For offline viewing, open the original video and choose Open saved project with its matching JSON.

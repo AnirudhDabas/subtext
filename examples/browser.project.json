@@ -1,0 +1,344 @@
+{
+  "version": 2,
+  "rendererVersion": 2,
+  "plannerVersion": 2,
+  "provenance": "cohere",
+  "media": {
+    "durationMs": 11600,
+    "width": 720,
+    "height": 720,
+    "sha256": "2ceb6d07f91d2a0ee5c437ad10123b2689a70ccfbb7e964623195ecafdd68b0e"
+  },
+  "transcript": {
+    "version": 1,
+    "language": "en",
+    "model": "cohere-transcribe-2.0",
+    "durationMs": 11600,
+    "words": [
+      {
+        "id": 0,
+        "text": "When",
+        "startMs": 240,
+        "endMs": 480
+      },
+      {
+        "id": 1,
+        "text": "you",
+        "startMs": 480,
+        "endMs": 640
+      },
+      {
+        "id": 2,
+        "text": "open",
+        "startMs": 640,
+        "endMs": 960
+      },
+      {
+        "id": 3,
+        "text": "a",
+        "startMs": 960,
+        "endMs": 1040
+      },
+      {
+        "id": 4,
+        "text": "web",
+        "startMs": 1040,
+        "endMs": 1280
+      },
+      {
+        "id": 5,
+        "text": "page,",
+        "startMs": 1360,
+        "endMs": 1840
+      },
+      {
+        "id": 6,
+        "text": "the",
+        "startMs": 2000,
+        "endMs": 2080
+      },
+      {
+        "id": 7,
+        "text": "browser",
+        "startMs": 2080,
+        "endMs": 2560
+      },
+      {
+        "id": 8,
+        "text": "saves",
+        "startMs": 2560,
+        "endMs": 2960
+      },
+      {
+        "id": 9,
+        "text": "a",
+        "startMs": 2960,
+        "endMs": 3040
+      },
+      {
+        "id": 10,
+        "text": "copy",
+        "startMs": 3040,
+        "endMs": 3440
+      },
+      {
+        "id": 11,
+        "text": "of",
+        "startMs": 3440,
+        "endMs": 3600
+      },
+      {
+        "id": 12,
+        "text": "the",
+        "startMs": 3600,
+        "endMs": 3680
+      },
+      {
+        "id": 13,
+        "text": "image.",
+        "startMs": 3680,
+        "endMs": 4160
+      },
+      {
+        "id": 14,
+        "text": "The",
+        "startMs": 4560,
+        "endMs": 4640
+      },
+      {
+        "id": 15,
+        "text": "next",
+        "startMs": 4640,
+        "endMs": 5120
+      },
+      {
+        "id": 16,
+        "text": "time",
+        "startMs": 5120,
+        "endMs": 5440
+      },
+      {
+        "id": 17,
+        "text": "you",
+        "startMs": 5440,
+        "endMs": 5600
+      },
+      {
+        "id": 18,
+        "text": "visit,",
+        "startMs": 5600,
+        "endMs": 6080
+      },
+      {
+        "id": 19,
+        "text": "it",
+        "startMs": 6320,
+        "endMs": 6480
+      },
+      {
+        "id": 20,
+        "text": "loads",
+        "startMs": 6480,
+        "endMs": 6880
+      },
+      {
+        "id": 21,
+        "text": "the",
+        "startMs": 6960,
+        "endMs": 7040
+      },
+      {
+        "id": 22,
+        "text": "copy",
+        "startMs": 7040,
+        "endMs": 7440
+      },
+      {
+        "id": 23,
+        "text": "from",
+        "startMs": 7440,
+        "endMs": 7680
+      },
+      {
+        "id": 24,
+        "text": "memory.",
+        "startMs": 7680,
+        "endMs": 8240
+      },
+      {
+        "id": 25,
+        "text": "That",
+        "startMs": 8560,
+        "endMs": 8800
+      },
+      {
+        "id": 26,
+        "text": "makes",
+        "startMs": 8880,
+        "endMs": 9120
+      },
+      {
+        "id": 27,
+        "text": "the",
+        "startMs": 9200,
+        "endMs": 9280
+      },
+      {
+        "id": 28,
+        "text": "page",
+        "startMs": 9280,
+        "endMs": 9680
+      },
+      {
+        "id": 29,
+        "text": "load",
+        "startMs": 9680,
+        "endMs": 9920
+      },
+      {
+        "id": 30,
+        "text": "faster.",
+        "startMs": 9920,
+        "endMs": 10640
+      }
+    ]
+  },
+  "corrections": [],
+  "cues": [
+    {
+      "id": 0,
+      "firstWord": 0,
+      "lastWord": 5,
+      "startMs": 240,
+      "endMs": 2000,
+      "text": "When you open a web page,"
+    },
+    {
+      "id": 1,
+      "firstWord": 6,
+      "lastWord": 13,
+      "startMs": 2000,
+      "endMs": 4360,
+      "text": "the browser saves a copy of the image."
+    },
+    {
+      "id": 2,
+      "firstWord": 14,
+      "lastWord": 18,
+      "startMs": 4560,
+      "endMs": 6280,
+      "text": "The next time you visit,"
+    },
+    {
+      "id": 3,
+      "firstWord": 19,
+      "lastWord": 24,
+      "startMs": 6320,
+      "endMs": 8440,
+      "text": "it loads the copy from memory."
+    },
+    {
+      "id": 4,
+      "firstWord": 25,
+      "lastWord": 30,
+      "startMs": 8560,
+      "endMs": 10840,
+      "text": "That makes the page load faster."
+    }
+  ],
+  "scenes": [],
+  "enhancement": {
+    "status": "ready",
+    "model": "command-a-plus-05-2026"
+  },
+  "kinetic": {
+    "version": 2,
+    "model": "command-a-plus-05-2026",
+    "groups": [
+      [
+        5
+      ],
+      [
+        13
+      ],
+      [
+        18
+      ],
+      [
+        24
+      ],
+      [
+        30
+      ]
+    ],
+    "overlaps": [],
+    "energy": [
+      0.652,
+      0.485,
+      0.671,
+      0,
+      0.969,
+      0.251,
+      0,
+      0.773,
+      0.534,
+      0.68,
+      0.642,
+      0.2,
+      0.251,
+      0.508,
+      0.449,
+      0.338,
+      0.83,
+      0.115,
+      0.724,
+      0.532,
+      0.516,
+      0.507,
+      0.647,
+      0.049,
+      0.379,
+      0,
+      0.167,
+      0.445,
+      0.459,
+      0.755,
+      0
+    ],
+    "events": [
+      {
+        "first": 6,
+        "last": 10,
+        "anchor": 8,
+        "effect": "pulse",
+        "art": "none",
+        "intensity": 2,
+        "holdMs": 800,
+        "scene": "browser cache",
+        "intent": "store image copy"
+      },
+      {
+        "first": 19,
+        "last": 24,
+        "anchor": 20,
+        "effect": "travel",
+        "art": "none",
+        "intensity": 2,
+        "holdMs": 800,
+        "scene": "browser cache",
+        "intent": "retrieve cached image"
+      },
+      {
+        "first": 27,
+        "last": 30,
+        "anchor": 30,
+        "effect": "rise",
+        "art": "none",
+        "intensity": 2,
+        "holdMs": 800,
+        "scene": "browser cache",
+        "intent": "improve loading speed"
+      }
+    ]
+  }
+}

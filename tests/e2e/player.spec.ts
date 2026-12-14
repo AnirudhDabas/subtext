@@ -14,7 +14,7 @@ test("development fixture is cached and makes no inference calls", async ({ page
 const root = "artifacts/fixtures/";
 async function load(p: Page, name: string) {
   await p.getByLabel("Video file").setInputFiles(root + name + ".mp4");
-  await expect(p.getByText("Import project")).toBeVisible();
+  await expect(p.getByText("Open saved project")).toBeVisible();
   await p.getByLabel("Project file").setInputFiles(root + name + ".json");
   await expect(p.getByText(/Synthetic fixture/)).toBeVisible();
 }
@@ -105,7 +105,7 @@ for (const mobile of [false, true])
       );
     }
     await p.getByLabel("Project file").setInputFiles(root + "story.json");
-    await expect(p.getByText(/Invalid project/)).toBeVisible();
+    await expect(p.getByText(/Different video/)).toBeVisible();
     await shot(p, "error" + suffix);
     await p.getByLabel("Project file").setInputFiles("artifacts/test-downloads/captions.vtt");
     await expect(p.getByText("Local WebVTT captions.")).toBeVisible();

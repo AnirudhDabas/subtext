@@ -9,6 +9,9 @@ playwright-report/
 public/demo/
 *.tsbuildinfo
 *.mp4
+!examples/browser.mp4
+*.project.json
+!examples/browser.project.json
 *.webm
 *.wav
 next-env.d.ts

@@ -5,9 +5,7 @@ import { session, sign, verifyToken } from "./signing";
 import { reserve } from "./quota";
 import { transcribe, annotate } from "./cohere";
 import { type Transcript, corrected, MODEL, transcript, patches } from "../core/transcript";
-import { schedule } from "../core/motion";
-import { cues } from "../core/cues";
-import { planMotion } from "./motion";
+import { automaticMotion } from "./motion";
 import { validate } from "../media/wav";
 const input = z.strictObject({
   transcript,
@@ -57,9 +55,7 @@ export async function handle(req: Request, asr: boolean) {
     try {
       if (t) {
         if (kinetic) {
-          const groups = cues(t.words, t.durationMs).map((q) => [q.lastWord]);
-          const raw = await planMotion(key, t, groups, undefined, req.signal);
-          const events = schedule(t, groups, raw, [], false).map(({ startMs, endMs, ...e }) => e);
+          const { groups, events } = await automaticMotion(key, t, undefined, req.signal);
           return Response.json(
             { groups, events, status: "ready", plannerVersion: 2, model: MODEL },
             { headers },

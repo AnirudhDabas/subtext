@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { main, pathFor } from "./media";
-import { annotate, transcribe } from "../lib/server/cohere";
+import { automaticMotion } from "../lib/server/motion";
+import { transcribe } from "../lib/server/cohere";
 import { MODEL, ASR } from "../lib/core/transcript";
 main(async () => {
   const key = process.env.COHERE_API_KEY;
@@ -12,7 +13,7 @@ main(async () => {
   console.log(ASR, "verbose_json words:", t.words.length, "ms:", Date.now() - start);
   if (!t.words.length) return;
   const then = Date.now(),
-    scenes = await annotate(key, t);
+    { events: scenes } = await automaticMotion(key, t);
   console.log(
     MODEL,
     "complete JSON plan, scheduled scenes:",

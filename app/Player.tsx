@@ -42,6 +42,9 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
     [fallback, native] = useState(false);
   const ready = project?.enhancement.status === "ready";
   useEffect(() => {
+    if (fallback && mode === "enhanced") choose("standard");
+  }, [fallback, mode, choose]);
+  useEffect(() => {
     const changed = () => expand(document.fullscreenElement === wrapper.current);
     document.addEventListener("fullscreenchange", changed);
     return () => document.removeEventListener("fullscreenchange", changed);
@@ -49,7 +52,7 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
   useEffect(() => {
     const v = video.current,
       cvs = canvas.current;
-    if (!v || !cvs) return;
+    if (!v || !cvs || fallback) return;
     const c = cvs.getContext("2d");
     if (!c) {
       native(true);
@@ -122,12 +125,19 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
     reduce.addEventListener("change", reset);
     const observer = new ResizeObserver(resize);
     observer.observe(v);
-    Promise.all([document.fonts.load("600 20px Inter"), document.fonts.load("800 20px SubtextDisplay")]).then(() => {
-      if (alive) {
-        invalidate(c);
-        resize();
-      }
-    });
+    Promise.all([
+      document.fonts.load("600 20px Inter"),
+      document.fonts.load("800 20px SubtextDisplay"),
+    ])
+      .then(() => {
+        if (alive) {
+          invalidate(c);
+          resize();
+        }
+      })
+      .catch(() => {
+        if (alive) native(true);
+      });
     resize();
     reset();
     return () => {
@@ -138,7 +148,7 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
       for (const e of events) v.removeEventListener(e, reset);
       v.removeEventListener("loadedmetadata", resize);
     };
-  }, [project, mode, still]);
+  }, [project, mode, still, fallback]);
   useEffect(() => {
     const list = external ?? (fallback ? project?.cues : undefined);
     if (!list || mode === "off" || !video.current) return;
@@ -201,7 +211,13 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
         break;
       case "c":
         if (project || external)
-          choose(mode === "off" ? "standard" : mode === "standard" && ready ? "enhanced" : "off");
+          choose(
+            mode === "off"
+              ? "standard"
+              : mode === "standard" && ready && !fallback
+                ? "enhanced"
+                : "off",
+          );
         break;
       case "arrowleft":
         v.currentTime = Math.max(0, v.currentTime - 5);
@@ -252,7 +268,7 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
           onVolumeChange={(e) => level(e.currentTarget.muted ? 0 : e.currentTarget.volume)}
         />
         {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: Canvas has no interactive descendants or tab stop. */}
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas ref={canvas} aria-hidden="true" hidden={fallback} />
         <button
           className="surface"
           type="button"
@@ -418,6 +434,11 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
           </div>
         )}
       </div>
+      {fallback && project && (
+        <small role="status">
+          Caption canvas or bundled fonts unavailable. Using native captions.
+        </small>
+      )}
       <dialog ref={transcript} aria-label="Transcript">
         <button type="button" onClick={() => transcript.current?.close()}>
           Close transcript

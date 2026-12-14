@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import ff from "@ffmpeg-installer/ffmpeg";
 import probe from "@ffprobe-installer/ffprobe";
 import { media, type Media } from "../lib/core/transcript";
-import { verify } from "../lib/core/project";
+import { ProjectError, verify } from "../lib/core/project";
 import { wav, validate } from "../lib/media/wav";
 export const ffmpeg = process.env.FFMPEG_PATH || ff.path;
 export function run(args: string[]) {
@@ -19,7 +19,8 @@ export function main(fn: () => Promise<void>) {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   fn().catch((err) => {
     console.error(
-      err instanceof Error && err.name === "Error" && !err.message.startsWith("Command failed")
+      err instanceof ProjectError ||
+        (err instanceof Error && err.name === "Error" && !err.message.startsWith("Command failed"))
         ? err.message
         : "Processing failed. Check FFmpeg, input format and project data.",
     );
@@ -38,6 +39,7 @@ export const args = parseArgs({
     report: str,
     corrections: str,
     cacheOnly: { type: "boolean" },
+    legacy: { type: "boolean" },
     transcriptOnly: { type: "boolean" },
     review: str,
     force: { type: "boolean" },
@@ -51,7 +53,7 @@ export function pathFor(key: "video" | "project" | "out" | "audio") {
 export function target() {
   const out = pathFor("out");
   if (
-    [args.video, args.project, args.corrections].some(
+    [args.video, args.project, args.corrections, args.review].some(
       (x) => x && resolve(x).toLowerCase() === out.toLowerCase(),
     ) ||
     (!args.force && existsSync(out))
@@ -61,8 +63,13 @@ export function target() {
   return out;
 }
 export function json(path: string) {
+  if (!existsSync(path)) throw Error("Project or input JSON not found. Check the path.");
   if (statSync(path).size > 512 * 1024) throw Error("Project too large");
-  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as unknown;
+  } catch {
+    throw Error("Cannot read input JSON. Check its format.");
+  }
 }
 export function load(m: Media) {
   return verify(json(pathFor("project")), m);
@@ -104,6 +111,7 @@ export function inspect(path: string) {
   ) as { streams: Stream[]; format: { duration: string; format_name: string } };
 }
 export async function metadata(path: string) {
+  if (!existsSync(path)) throw Error("Source video not found. Check --video.");
   if (statSync(path).size > 100 * 1024 * 1024) throw Error("Video exceeds 100 MiB");
   const { streams, format } = inspect(path);
   const videos = streams.filter((x) => x.codec_type === "video"),
