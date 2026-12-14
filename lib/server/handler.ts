@@ -5,9 +5,13 @@ import { session, sign, verifyToken } from "./signing";
 import { reserve } from "./quota";
 import { transcribe, annotate } from "./cohere";
 import { type Transcript, corrected, MODEL, transcript, patches } from "../core/transcript";
+import { schedule } from "../core/motion";
+import { cues } from "../core/cues";
+import { planMotion } from "./motion";
 import { validate } from "../media/wav";
 const input = z.strictObject({
   transcript,
+  plannerVersion: z.literal(2).optional(),
   token: z.string().max(200),
   corrections: patches.optional(),
 });
@@ -33,6 +37,7 @@ export async function handle(req: Request, asr: boolean) {
         "; Path=/; Max-Age=3600; HttpOnly; SameSite=Strict" +
         (config.redis ? "; Secure" : ""),
     );
+    let kinetic = false;
     let nonce: string | undefined, t: Transcript | undefined;
     if (asr) {
       try {
@@ -42,6 +47,7 @@ export async function handle(req: Request, asr: boolean) {
       }
     } else {
       const value = input.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)));
+      kinetic = value.plannerVersion === 2;
       nonce = verifyToken(secret, value.transcript, value.token);
       t = corrected(value.transcript, value.corrections ?? []);
       if (!t.words.length) throw new Problem(422, "silent", "No speech found.");
@@ -50,6 +56,15 @@ export async function handle(req: Request, asr: boolean) {
     const release = await reserve(config, visitor.id, nonce);
     try {
       if (t) {
+        if (kinetic) {
+          const groups = cues(t.words, t.durationMs).map((q) => [q.lastWord]);
+          const raw = await planMotion(key, t, groups, undefined, req.signal);
+          const events = schedule(t, groups, raw, [], false).map(({ startMs, endMs, ...e }) => e);
+          return Response.json(
+            { groups, events, status: "ready", plannerVersion: 2, model: MODEL },
+            { headers },
+          );
+        }
         const scenes = await annotate(key, t, req.signal);
         return Response.json(
           { scenes, status: "ready", plannerVersion: 1, model: MODEL },

@@ -35,6 +35,7 @@ export const args = parseArgs({
     mode: str,
     rights: str,
     audio: str,
+    report: str,
     corrections: str,
     cacheOnly: { type: "boolean" },
     transcriptOnly: { type: "boolean" },

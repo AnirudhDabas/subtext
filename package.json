@@ -13,6 +13,7 @@
     "verify:master": "tsx scripts/verify-master.ts",
     "test:export": "tsx scripts/verify-export.ts",
     "prepare:clip": "tsx scripts/prepare-clip.ts",
+    "plan:motion": "tsx scripts/plan-motion.ts",
     "render:clip": "tsx scripts/render-clip.ts",
     "build:demo": "tsx scripts/build-demo.ts",
     "check:live": "tsx scripts/check-live.ts",

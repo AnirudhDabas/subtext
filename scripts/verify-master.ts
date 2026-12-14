@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import probe from "@ffprobe-installer/ffprobe";
 import { GlobalFonts, createCanvas } from "@napi-rs/canvas";
+import { verifyMotion } from "./verify-motion";
 import { layout } from "../lib/render/overlay";
-import { inspect, load, main, metadata, pathFor, run } from "./media";
+import { args, inspect, load, main, metadata, pathFor, run } from "./media";
 
 // For source-rate, unscaled AAC masters only. Compare every packet timestamp.
 function pts(path: string, track: string) {
@@ -108,6 +109,7 @@ main(async () => {
       "Caption overflows at " + q.startMs,
     );
   }
+  if (p.kinetic) verifyMotion(p, pts(dst, "v:0"), args.report);
   for (const scene of p.scenes)
     assert.ok(!p.review?.cuts.some((t) => t > scene.startMs && t < scene.endMs));
   console.log(
@@ -117,8 +119,8 @@ main(async () => {
     format.duration,
     p.cues.length,
     "cues checked,",
-    p.scenes.length,
-    "scenes",
+    p.kinetic?.events.length ?? p.scenes.length,
+    p.kinetic ? "motion events" : "scenes",
   );
   console.log(
     "Timestamp digest",

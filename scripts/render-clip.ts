@@ -18,7 +18,10 @@ main(async () => {
   )
     throw Error("Use --mode standard for a project without visuals.");
   if (!/\.mp4$/i.test(out)) throw Error("Choose an .mp4 output");
-  if (!GlobalFonts.registerFromPath("public/fonts/inter.woff", "Inter"))
+  if (
+    !GlobalFonts.registerFromPath("public/fonts/inter.woff", "Inter") ||
+    !GlobalFonts.registerFromPath("public/fonts/display.woff", "SubtextDisplay")
+  )
     throw Error("Unable to load Inter.");
   const streamsIn = inspect(video).streams;
   const original = streamsIn.find((s) => s.codec_type === "video");

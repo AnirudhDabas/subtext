@@ -136,39 +136,43 @@ export async function annotate(
     max_tokens: 4000,
   };
   try {
-    const plan = await memo(body, async () => {
-      const raw = await request(
-        key,
-        "chat",
-        JSON.stringify(body),
-        signal,
-        memo === uncached ? 45000 : 125000,
-      );
-      const result = z
-        .object({
-          finish_reason: z.string(),
-          message: z.object({
-            content: z.array(z.object({ type: z.string(), text: z.string().optional() })).max(100),
-          }),
-        })
-        .parse(raw);
-      if (result.finish_reason.toUpperCase() !== "COMPLETE")
-        throw new Problem(
-          502,
-          "incomplete",
-          result.finish_reason.toUpperCase() === "MAX_TOKENS"
-            ? "Command reached its token budget."
-            : "Command did not complete its plan.",
-        );
-      const text = result.message.content
-        .filter((x) => x.type === "text")
-        .map((x) => x.text)
-        .join("");
-      return JSON.parse(text);
-    });
+    const plan = await command(key, body, memo, signal);
     return compileScenes(t, plan, review);
   } catch (err) {
     if (err instanceof Problem) throw err;
     throw new Problem(502, "plan", "No usable visual plan. Standard captions are available.", true);
   }
+}
+
+export function command(key: string, body: unknown, memo: Memo = uncached, signal?: AbortSignal) {
+  return memo(body, async () => {
+    const raw = await request(
+      key,
+      "chat",
+      JSON.stringify(body),
+      signal,
+      memo === uncached ? 45000 : 125000,
+    );
+    const result = z
+      .object({
+        finish_reason: z.string(),
+        message: z.object({
+          content: z.array(z.object({ type: z.string(), text: z.string().optional() })).max(100),
+        }),
+      })
+      .parse(raw);
+    if (result.finish_reason.toUpperCase() !== "COMPLETE")
+      throw new Problem(
+        502,
+        "incomplete",
+        result.finish_reason.toUpperCase() === "MAX_TOKENS"
+          ? "Command reached its token budget."
+          : "Command did not complete its plan.",
+      );
+    const text = result.message.content
+      .filter((x) => x.type === "text")
+      .map((x) => x.text)
+      .join("");
+    return JSON.parse(text);
+  });
 }

@@ -78,7 +78,9 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
     function resize() {
       if (!v || !cvs || !c || !v.videoWidth) return;
       const rect = contained(v.clientWidth, v.clientHeight, v.videoWidth, v.videoHeight);
-      const d = Math.min(2, devicePixelRatio);
+      const d = project?.kinetic
+        ? Math.min(3, Math.max(devicePixelRatio, 1080 / Math.max(rect.width, rect.height, 1)))
+        : Math.min(2, devicePixelRatio);
       w = rect.width;
       h = rect.height;
       Object.assign(cvs.style, {
@@ -120,7 +122,7 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
     reduce.addEventListener("change", reset);
     const observer = new ResizeObserver(resize);
     observer.observe(v);
-    document.fonts.load("600 20px Inter").then(() => {
+    Promise.all([document.fonts.load("600 20px Inter"), document.fonts.load("800 20px SubtextDisplay")]).then(() => {
       if (alive) {
         invalidate(c);
         resize();

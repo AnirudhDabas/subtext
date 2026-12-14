@@ -4,6 +4,12 @@
   font-weight: 600;
   font-display: swap;
 }
+@font-face {
+  font-family: SubtextDisplay;
+  src: url("/fonts/display.woff") format("woff");
+  font-weight: 800;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
   --muted: #a7a8ad;

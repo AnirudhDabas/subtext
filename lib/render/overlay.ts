@@ -1,3 +1,4 @@
+import { clearTrack, drawKinetic } from "./kinetic";
 import { corrected, type Word } from "../core/transcript";
 import { join, type Cue } from "../core/cues";
 import type { Project, Mode } from "../core/project";
@@ -16,6 +17,7 @@ const cache = new WeakMap<
 >();
 export function invalidate(c: Context) {
   cache.delete(c);
+  clearTrack(c);
 }
 function wrap(c: Context, words: Word[], max: number) {
   const measure = (s: string) => c.measureText(s).width;
@@ -139,6 +141,10 @@ export function drawOverlay(
 ) {
   c.clearRect(0, 0, w, h);
   if (!p || mode === "off" || w < 1 || h < 1) return;
+  if (mode === "enhanced" && p.kinetic && !reduced && t >= 0 && t < p.media.durationMs) {
+    drawKinetic(c, p, t, w, h);
+    return;
+  }
   const cue = p.cues.find((x) => x.startMs <= t && x.endMs > t);
   if (!cue) return;
   c.save();

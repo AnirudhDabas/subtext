@@ -1,3 +1,4 @@
+import { kinetic, checkMotion } from "./motion";
 import { reviewSchema, reviewedCues, type Review } from "./review";
 import { z } from "zod";
 import {
@@ -22,6 +23,7 @@ const envelope = z.strictObject({
   transcript,
   corrections: patches,
   review: reviewSchema.optional(),
+  kinetic: kinetic.optional(),
   cues: z.array(z.unknown()).max(900),
   scenes: z.array(z.unknown()).max(10),
   enhancement: z.strictObject({
@@ -110,6 +112,12 @@ export function verify(input: unknown, m: Media) {
     p.enhancement.status,
     p.review,
   );
+  if (p.kinetic) {
+    if (p.enhancement.status !== "ready" || scenes.length)
+      throw Error("Incompatible motion project");
+    checkMotion(t, p.kinetic, p.review);
+    rebuilt.kinetic = p.kinetic;
+  }
   if (!matches(rebuilt, p)) throw Error("Invalid project");
   return rebuilt;
 }

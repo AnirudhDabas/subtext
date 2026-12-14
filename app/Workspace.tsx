@@ -14,6 +14,7 @@ import {
 import { type Project, type Mode, verify, project } from "../lib/core/project";
 import { parseVtt } from "../lib/core/vtt";
 import { type Cue, vtt } from "../lib/core/cues";
+import { wordEnergy } from "../lib/media/energy";
 import { audio, identify, conversion } from "../lib/media/browser";
 
 type Source = { file: File; rights?: string; data?: unknown };
@@ -251,6 +252,7 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
       const answer = await post(
         "annotate",
         JSON.stringify({
+          plannerVersion: 2,
           transcript: current.transcript,
           token: token.current,
           corrections: current.corrections,
@@ -258,15 +260,31 @@ function Clip({ source, live }: { source: Source; live: boolean }) {
         signal,
       );
       signal.throwIfAborted();
-      if (answer.model !== MODEL || answer.plannerVersion !== 1 || answer.status !== "ready")
+      if (
+        answer.model !== MODEL ||
+        ![1, 2].includes(answer.plannerVersion) ||
+        answer.status !== "ready"
+      )
         throw Error();
-      const q = verify(
-        { ...current, enhancement: { model: MODEL, status: "ready" }, scenes: answer.scenes },
-        m,
-      );
+      const plan =
+        answer.plannerVersion === 2 && cached.current
+          ? {
+              kinetic: {
+                version: 2,
+                model: MODEL,
+                groups: answer.groups,
+                events: answer.events,
+                overlaps: [],
+                energy: wordEnergy(cached.current, current.transcript.words),
+              },
+              scenes: [],
+            }
+          : { scenes: answer.scenes };
+      const q = verify({ ...current, enhancement: { model: MODEL, status: "ready" }, ...plan }, m);
       set(q);
       if (!choice.current) select("enhanced");
-      if (!q.scenes.length) tell("No additional visual context needed.");
+      if (!q.scenes.length && !q.kinetic?.events.length)
+        tell("No additional visual context needed.");
     } catch (err) {
       if (signal.aborted) return;
       if (current) set({ ...current, enhancement: { status: "unavailable" } });

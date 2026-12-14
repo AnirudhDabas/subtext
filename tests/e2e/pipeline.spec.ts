@@ -48,6 +48,42 @@ test("real browser WAV, retained Standard, retry and explicit Off", async ({ pag
   await expect(p.getByLabel("Captions: off")).toBeVisible();
   expect([calls, plans]).toEqual([1, 2]);
 });
+test("browser requests a word track and downloads a replayable energy plan", async ({
+  page: p,
+}) => {
+  await p.route("**/api/transcribe", (r) =>
+    r.fulfill({ json: { transcript: story.transcript, token: "synthetic-test-token" } }),
+  );
+  await p.route("**/api/annotate", async (r) => {
+    expect(r.request().postDataJSON().plannerVersion).toBe(2);
+    await r.fulfill({
+      json: {
+        groups: story.cues.map((q: { lastWord: number }) => [q.lastWord]),
+        events: [],
+        model: story.enhancement.model,
+        plannerVersion: 2,
+        status: "ready",
+      },
+    });
+  });
+  await p.goto(base);
+  await upload(p);
+  await p.getByText("Generate captions").click();
+  await expect(p.getByLabel("Captions: enhanced")).toBeVisible();
+  const pending = p.waitForEvent("download");
+  await p.getByText("Download project").click();
+  const file = await (await pending).path();
+  const q = JSON.parse(readFileSync(file, "utf8"));
+  expect(q.kinetic.energy).toHaveLength(story.transcript.words.length);
+  await p
+    .getByLabel("Project file")
+    .setInputFiles({
+      name: "plan.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(q)),
+    });
+  await expect(p.getByLabel("Captions: enhanced")).toBeVisible();
+});
 test("cancel, replacement and silent response", async ({ page: p }) => {
   let calls = 0;
   await p.route("**/api/**", async (r) => {
