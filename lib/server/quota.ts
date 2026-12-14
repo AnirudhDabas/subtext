@@ -29,7 +29,9 @@ async function command(redis: NonNullable<Config["redis"]>, args: (number | stri
       const data = await r.json();
       if (!data.error && [0, 1].includes(data.result)) return data.result;
     }
-  } catch {}
+  } catch {
+    // Treat connection failures like invalid responses and never expose provider details.
+  }
   throw new Problem(503, "quota_service", "Processing limits unavailable. Try later.", true);
 }
 export async function reserve(config: Config, session: string, plan?: string) {

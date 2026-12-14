@@ -68,6 +68,11 @@ export const kinetic = z.strictObject({
 });
 export type Kinetic = z.infer<typeof kinetic>;
 export type Accent = Proposal & { startMs: number; endMs: number };
+// Persist the validated parameters only. Playback derives the two absolute times again.
+const storedEvent = proposal.strip();
+export function eventParameters(event: Accent): Proposal {
+  return storedEvent.parse(event);
+}
 export function pages(t: Transcript, groups: number[][]) {
   const ends = groups.flat();
   if (ends.at(-1) !== t.words.length - 1 || ends.some((x, i) => i && x <= ends[i - 1]))

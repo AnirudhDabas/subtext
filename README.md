@@ -1,74 +1,84 @@
 # Subtext
 
-Subtext is a video player that can reveal captions word by word and attach small illustrations to what a speaker describes.
+*Context-aware subtitles that turn spoken language into synchronized visual animations.*
 
-![Word activation during a short explanation of browser caching](examples/preview.gif)
+<p align="center">
+  <img src="examples/preview.gif" width="420" alt="As the narrator explains browser caching, a document slips into a tray above saves and comes back out above loads.">
+</p>
 
-This [original example](examples/browser.mp4) has synthesized speech. The moving image is part of the source. Cohere produced the [saved caption project](examples/browser.project.json) without editorial changes.
+Watch the words **saves** and **loads**. The browser diagram and synthesized narration are part of the [original clip](examples/browser.mp4). The document and tray above the captions come from the [saved project](examples/browser.project.json), generated with Cohere without editorial adjustments.
 
 ## How it works
 
+Standard captions show complete phrases. Enhanced reveals each word as it is spoken and can illustrate a relationship, movement or change in scale. Both use the video's playback clock.
+
 ```text
-Local video -> mono PCM -> Transcribe 2 -> timestamped words -> Standard
-                  |                           |
-             word energy                  Command A+
-                  |                           |
-                  +----> validated motion plan and saved project
-                                       |
-                    media time -> Canvas overlay -> player or MP4
+Video → mono audio → Transcribe 2 → timed words → Standard captions
+           │                             │
+           │                         Command A+
+           ↓                             ↓
+      word energy                 proposed events
+           └───────────┬─────────────────┘
+                validate and schedule
+                       ↓
+               saved motion plan
+                       ↓
+         media time → Canvas → player or MP4
 ```
 
-[Transcribe 2](https://docs.cohere.com/docs/transcribe) (`cohere-transcribe-2.0`) returns verbatim English words with start and end times. [Command A+](https://docs.cohere.com/docs/command-a-plus) (`command-a-plus-05-2026`) proposes semantic effects, anchors and optional drawings. Command reads the whole transcript and groups actions by setting. Code checks word IDs, anchor text and confidence, selects compatible drawings and schedules each gesture within its phrase. A short lead-in can land on a more stressed word in the same clause.
+1. **Transcription.** The browser decodes audio locally. [Cohere Transcribe 2](lib/server/cohere.ts) (`cohere-transcribe-2.0`) supplies word timestamps. Subtext measures [relative RMS energy](lib/media/energy.ts) over each interval to adjust word entrances.
+2. **Planning.** [Command A+](lib/server/motion.ts) (`command-a-plus-05-2026`) reads the transcript in context and proposes actions, anchor words and scene relationships as structured JSON.
+3. **Compilation.** The [planner](lib/server/sequence.ts) filters competing proposals, assigns gestures and fits them to phrase boundaries. A [validated motion plan](lib/core/motion.ts) stores word IDs, timing parameters and drawing choices. A phrase can have word motion alone.
+4. **Playback.** The [shared renderer](lib/render/kinetic.ts) measures whole lines before revealing words. Seeking and export evaluate the same plan at an absolute media time. Playback makes no model calls.
 
-Enhanced captions measure complete lines before revealing each word. Word duration and local audio energy control entrances. The [shared renderer](lib/render/kinetic.ts) computes positions from media time. Standard shows complete phrases. Off removes the overlay.
+## Run locally
 
-## Quick start
-
-Tested with Node 24.14.0 and pnpm 10.34.1.
+Use Node.js 24.14.0 and pnpm 10.34.1.
 
 ```sh
+git clone https://github.com/AnirudhDabas/subtext.git
+cd subtext
+corepack enable pnpm
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the player](http://127.0.0.1:3000), choose **Open video** and select `examples/browser.mp4`. Choose **Open saved project or VTT** and select `examples/browser.project.json`. This works without credentials.
+Open [the player](http://127.0.0.1:3000). Choose **Open video** and select `examples/browser.mp4`. Choose **Open saved project or VTT** and select `examples/browser.project.json`. Play with **Enhanced** enabled. Import, playback and export work without credentials.
 
 ## Generate new captions
 
-Copy `.env.example` to `.env.local`. Set `SUBTEXT_LIVE_MODE=local`, supply a server-only `COHERE_API_KEY` and generate a separate `SUBTEXT_SIGNING_SECRET` with the following command.
+Copy `.env.example` to `.env.local`. Set `SUBTEXT_LIVE_MODE=local`, supply a server-only `COHERE_API_KEY` and set `SUBTEXT_SIGNING_SECRET` to a separate random value. Generate one locally.
 
 ```sh
-node -p "require('crypto').randomBytes(32).toString('hex')"
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
 ```
 
-Restart the server at the configured origin. Open a video you may process. **Generate new captions** runs transcription and planning. The default **Expressive** setting looks for linked actions and clause-level emphasis. **Subtle** spaces accents farther apart and reduces their strength. Either can return word motion alone. The server sends audio and text to Cohere. Video frames stay local. Provider quotas and charges may apply. Keep local mode on loopback.
+Restart the server on the configured loopback origin. Open a video you have permission to process and choose **Generate new captions**. **Expressive** is the default. **Subtle** reduces emphasis and spaces events farther apart. The server sends audio and transcript text to Cohere. Video frames stay local. Model access, quotas and charges depend on your account.
 
-For CLI generation, run `pnpm prepare:clip --video examples/browser.mp4 --out artifacts/new.project.json`. Add `--intensity subtle` for less motion. CLI responses are cached privately by source hash and request settings. Use `--cacheOnly` to prohibit requests.
+For CLI generation, run `pnpm prepare:clip --video examples/browser.mp4 --out artifacts/new.project.json`. The CLI caches responses by source hash, model and settings. Add `--cacheOnly` to prohibit requests.
 
 ## Reopen a project
 
-**Download project** saves timestamps, corrections, phrase boundaries, energy, scene IDs and motion parameters. Use the original video. SHA-256, dimensions, duration and versions are checked on import. Renaming is fine. Re-encoding changes the hash. WebVTT carries plain captions only.
+**Download project** saves the transcript, corrections, phrase boundaries, energy and scene plan. Keep it private. Imports check the source SHA-256, dimensions, duration and compatible schema and renderer versions. Renaming the video is safe. Re-encoding changes its hash. WebVTT carries plain captions only.
 
-On upload the local player checks the approved registry first, then any browser copy saved on this origin. Both restore automatically without Cohere calls. **Save in browser** opts into persistent storage of the transcript and project. **Forget browser copy** removes that copy. **Open saved project or VTT** imports a file manually.
-
-To install a reviewed V2 project on a trusted local machine, run the following command with the matching files.
+To restore a reviewed project automatically on a trusted local machine, register it once.
 
 ```sh
 pnpm approve:project --video examples/browser.mp4 --project examples/browser.project.json
 ```
 
-This validates and writes one complete JSON file per source hash under the ignored `media-private/projects/` directory. Use `--force` to replace an approval. The loopback lookup sends only the source hash, dimensions and duration to the local server. Keep this directory out of deployments. Lookup is disabled in public mode.
+On video selection the player checks the local `media-private/projects/` registry first, then any copy saved with **Save in browser** on this origin. Registry lookup is disabled in public mode. **Regenerate with Cohere** bypasses saved results and leaves approvals intact.
 
-The approved podcast has editorial corrections, timed interruptions and revised choreography. Its media and project are private. A clean clone needs both files and the registration step to restore it automatically. With live processing configured, **Regenerate with Cohere** requests new transcription and planning, bypassing saved results. It leaves the approval unchanged. Output varies across runs.
+A saved project reproduces the exact timeline. The private podcast demo includes manual transcript corrections, timed interruptions and revised choreography. Its recording and project are excluded. Fresh inference can produce different choices.
 
-## Render and verify
+## Export and verify
 
 ```sh
 pnpm render:clip --video examples/browser.mp4 --project examples/browser.project.json --out artifacts/example.mp4
 pnpm verify:master --video examples/browser.mp4 --project examples/browser.project.json --out artifacts/example.mp4 --report artifacts/plan.json
 ```
 
-Use new output paths. Verification targets unscaled constant-rate AAC sources. The renderer caps the long edge at 1920 pixels. Font rasterization, frame presentation and compression can differ between browser and export.
+Use new output paths. Verification checks timing, audio and caption bounds for unscaled constant-rate AAC sources. Export caps the long edge at 1920 pixels. Font rasterization, frame presentation and encoding can vary by browser and platform.
 
 ## Tests and limits
 
@@ -81,10 +91,11 @@ pnpm test:export
 pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e
+pnpm audit
 ```
 
-Automated tests use local fixtures and mocked inference. The example project was generated with live Cohere calls. English clips must be 0.5 to 90 seconds and at most 100 MiB. Prefer zero-origin H.264 MP4 with AAC. Review overlapping speech, names and semantic choices. There is no automatic speaker identification.
+Automated tests use local fixtures and mocked inference. Use English clips of 0.5 to 90 seconds, up to 100 MiB. Prefer H.264 MP4 with AAC starting at zero. Review names, overlapping speech and semantic choices. Speakers are not identified automatically.
 
 ## License
 
-The [MIT License](LICENSE) applies only to original Subtext source code. Third-party dependencies, external assets, model weights and the Clavicular recording are excluded. See [notices and attributions](NOTICES.md).
+The [MIT License](LICENSE) covers original Subtext code only. Third-party dependencies, external assets, model weights and the Clavicular recording are excluded. See [notices and attributions](NOTICES.md).

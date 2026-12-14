@@ -35,7 +35,6 @@ for (const mobile of [false, true])
   test(mobile ? "mobile" : "desktop", async ({ page: p }) => {
     const suffix = mobile ? "-mobile" : "";
     if (mobile) await p.setViewportSize({ width: 390, height: 844 });
-    p.on("pageerror", (e) => console.error(e.message));
     await p.goto("/");
     await p.waitForLoadState("networkidle");
     await shot(p, "empty" + suffix);
@@ -118,4 +117,5 @@ for (const mobile of [false, true])
     await p.getByRole("button", { name: "Transcript", exact: true }).click();
     await p.locator(".jump").last().click();
     await p.getByLabel("Close video").click();
+    expect(await p.pageErrors()).toEqual([]);
   });

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { corrected, MODEL } from "../lib/core/transcript";
 import { project, verify } from "../lib/core/project";
-import { direction, kinetic, pages, proposal, schedule } from "../lib/core/motion";
+import { direction, eventParameters, kinetic, pages, proposal, schedule } from "../lib/core/motion";
 import { wordEnergy } from "../lib/media/energy";
 import { planMotion } from "../lib/server/motion";
 import { diskMemo } from "./memo";
@@ -31,7 +31,7 @@ main(async () => {
       return proposal.parse({ ...raw[source], ...changes });
     }) ?? raw;
   const events = schedule(t, groups, candidates, p.review?.cuts ?? [], !!d.edits).map(
-    ({ startMs, endMs, ...e }) => e,
+    eventParameters,
   );
   const energy = wordEnergy(extract(video, m.durationMs), [
     ...t.words,

@@ -169,7 +169,7 @@
         "id": 25,
         "text": "That",
         "startMs": 8560,
-        "endMs": 8800
+        "endMs": 8880
       },
       {
         "id": 26,
@@ -198,7 +198,7 @@
       {
         "id": 30,
         "text": "faster.",
-        "startMs": 9920,
+        "startMs": 10000,
         "endMs": 10640
       }
     ]
@@ -259,13 +259,19 @@
         5
       ],
       [
+        10
+      ],
+      [
         13
       ],
       [
-        18
+        19
       ],
       [
         24
+      ],
+      [
+        28
       ],
       [
         30
@@ -273,71 +279,71 @@
     ],
     "overlaps": [],
     "energy": [
-      0.652,
-      0.485,
-      0.671,
+      0.602,
+      0.436,
+      0.622,
       0,
-      0.969,
-      0.251,
+      0.919,
+      0.202,
       0,
-      0.773,
-      0.534,
-      0.68,
-      0.642,
-      0.2,
-      0.251,
-      0.508,
-      0.449,
-      0.338,
-      0.83,
-      0.115,
       0.724,
-      0.532,
-      0.516,
-      0.507,
-      0.647,
-      0.049,
-      0.379,
-      0,
-      0.167,
-      0.445,
+      0.485,
+      0.631,
+      0.593,
+      0.151,
+      0.202,
       0.459,
-      0.755,
-      0
+      0.399,
+      0.289,
+      0.781,
+      0.066,
+      0.675,
+      0.483,
+      0.467,
+      0.458,
+      0.597,
+      0,
+      0.329,
+      0,
+      0.118,
+      0.395,
+      0.41,
+      0.705,
+      0.033
     ],
     "events": [
       {
         "first": 6,
         "last": 10,
         "anchor": 8,
-        "effect": "pulse",
-        "art": "none",
+        "effect": "drop",
+        "art": "tray",
         "intensity": 2,
-        "holdMs": 800,
-        "scene": "browser cache",
-        "intent": "store image copy"
+        "holdMs": 880,
+        "scene": "S1",
+        "intent": "browser caches image"
       },
       {
-        "first": 19,
-        "last": 24,
+        "first": 20,
+        "last": 23,
         "anchor": 20,
+        "effect": "rise",
+        "art": "tray",
+        "intensity": 2,
+        "holdMs": 990,
+        "scene": "S1",
+        "intent": "browser loads cached image"
+      },
+      {
+        "first": 29,
+        "last": 30,
+        "anchor": 30,
         "effect": "travel",
         "art": "none",
         "intensity": 2,
-        "holdMs": 800,
-        "scene": "browser cache",
-        "intent": "retrieve cached image"
-      },
-      {
-        "first": 27,
-        "last": 30,
-        "anchor": 30,
-        "effect": "rise",
-        "art": "none",
-        "intensity": 2,
-        "holdMs": 800,
-        "scene": "browser cache",
-        "intent": "improve loading speed"
+        "holdMs": 520,
+        "scene": "S1",
+        "intent": "page loads faster"
       }
     ]
   }

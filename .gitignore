@@ -1,9 +1,35 @@
+# Local configuration and credentials
+.npmrc
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
 node_modules/
 .next/
 .env*
 !.env.example
+# Private media, model output and generated captions
 media-private/
+demo/source/
+*.mov
+*.mkv
+*.m4v
+*.avi
+*.m4a
+*.aac
+*.mp3
+*.flac
+*.ogg
+*.srt
+*.vtt
+*transcript*.json
+*.plan.json
+*.words.json
 artifacts/
+coverage/
+.vercel/
 test-results/
 playwright-report/
 public/demo/

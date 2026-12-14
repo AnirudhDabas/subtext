@@ -17,7 +17,7 @@ test("real browser WAV, retained Standard, retry and explicit Off", async ({ pag
     if (bytes) {
       const samples = new Int16Array(bytes.buffer, bytes.byteOffset + 44, (bytes.length - 44) / 2);
       onset = samples.findIndex((x) => Math.abs(x) > 50) / 16000;
-      console.log("browser tone", onset, samples.length);
+      expect(samples.length).toBe(192000);
     }
     await r.fulfill({ json: { transcript: story.transcript, token: "synthetic-test-token" } });
   });
@@ -75,13 +75,11 @@ test("browser requests a word track and downloads a replayable energy plan", asy
   const file = await (await pending).path();
   const q = JSON.parse(readFileSync(file, "utf8"));
   expect(q.kinetic.energy).toHaveLength(story.transcript.words.length);
-  await p
-    .getByLabel("Project file")
-    .setInputFiles({
-      name: "plan.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(q)),
-    });
+  await p.getByLabel("Project file").setInputFiles({
+    name: "plan.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(q)),
+  });
   await expect(p.getByLabel("Captions: enhanced")).toBeVisible();
 });
 test("cancel, replacement and silent response", async ({ page: p }) => {

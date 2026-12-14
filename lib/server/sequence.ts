@@ -1,4 +1,10 @@
-import { pages, schedule, type MotionIntensity, type Proposal } from "../core/motion";
+import {
+  eventParameters,
+  pages,
+  schedule,
+  type MotionIntensity,
+  type Proposal,
+} from "../core/motion";
 import type { Transcript } from "../core/transcript";
 
 // A beat binds a typographic gesture to a compatible prop and a preferred reading time.
@@ -175,6 +181,6 @@ export function sequence(t: Transcript, raw: Proposal[], level: MotionIntensity)
     const art = room && holdMs >= (e.art === "exit" ? 740 : 480) ? e.art : "none";
     return { ...e, first, last, art, holdMs: Math.max(100, holdMs) };
   });
-  const events = schedule(t, groups, planned, [], false).map(({ startMs, endMs, ...e }) => e);
+  const events = schedule(t, groups, planned, [], false).map(eventParameters);
   return { groups, events };
 }
