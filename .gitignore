@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env*
+!.env.example
+media-private/
+artifacts/
+test-results/
+playwright-report/
+public/demo/
+*.tsbuildinfo
+*.mp4
+*.webm
+*.wav
+next-env.d.ts

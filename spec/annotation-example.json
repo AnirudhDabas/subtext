@@ -1,0 +1,269 @@
+{
+  "notice": "Fictional transcript and manually authored proposal for schema and scheduler tests. Not actual Cohere output or a transcript of a real person.",
+  "input": {
+    "language": "en",
+    "durationMs": 12000,
+    "maxEvents": 3,
+    "words": [
+      {
+        "id": 0,
+        "text": "He",
+        "startMs": 0,
+        "endMs": 280
+      },
+      {
+        "id": 1,
+        "text": "was",
+        "startMs": 320,
+        "endMs": 600
+      },
+      {
+        "id": 2,
+        "text": "six",
+        "startMs": 640,
+        "endMs": 920
+      },
+      {
+        "id": 3,
+        "text": "foot",
+        "startMs": 960,
+        "endMs": 1240
+      },
+      {
+        "id": 4,
+        "text": "ten,",
+        "startMs": 1280,
+        "endMs": 1560
+      },
+      {
+        "id": 5,
+        "text": "towering",
+        "startMs": 1600,
+        "endMs": 1880
+      },
+      {
+        "id": 6,
+        "text": "over",
+        "startMs": 1920,
+        "endMs": 2200
+      },
+      {
+        "id": 7,
+        "text": "everyone",
+        "startMs": 2240,
+        "endMs": 2520
+      },
+      {
+        "id": 8,
+        "text": "in",
+        "startMs": 2560,
+        "endMs": 2840
+      },
+      {
+        "id": 9,
+        "text": "the",
+        "startMs": 2880,
+        "endMs": 3160
+      },
+      {
+        "id": 10,
+        "text": "room.",
+        "startMs": 3200,
+        "endMs": 3480
+      },
+      {
+        "id": 11,
+        "text": "We",
+        "startMs": 4300,
+        "endMs": 4550
+      },
+      {
+        "id": 12,
+        "text": "felt",
+        "startMs": 4590,
+        "endMs": 4840
+      },
+      {
+        "id": 13,
+        "text": "his",
+        "startMs": 4880,
+        "endMs": 5130
+      },
+      {
+        "id": 14,
+        "text": "presence",
+        "startMs": 5170,
+        "endMs": 5420
+      },
+      {
+        "id": 15,
+        "text": "from",
+        "startMs": 5460,
+        "endMs": 5710
+      },
+      {
+        "id": 16,
+        "text": "across",
+        "startMs": 5750,
+        "endMs": 6000
+      },
+      {
+        "id": 17,
+        "text": "the",
+        "startMs": 6040,
+        "endMs": 6290
+      },
+      {
+        "id": 18,
+        "text": "room,",
+        "startMs": 6330,
+        "endMs": 6580
+      },
+      {
+        "id": 19,
+        "text": "even",
+        "startMs": 6620,
+        "endMs": 6870
+      },
+      {
+        "id": 20,
+        "text": "near",
+        "startMs": 6910,
+        "endMs": 7160
+      },
+      {
+        "id": 21,
+        "text": "the",
+        "startMs": 7200,
+        "endMs": 7450
+      },
+      {
+        "id": 22,
+        "text": "door.",
+        "startMs": 7490,
+        "endMs": 7740
+      },
+      {
+        "id": 23,
+        "text": "I",
+        "startMs": 8400,
+        "endMs": 8660
+      },
+      {
+        "id": 24,
+        "text": "walked",
+        "startMs": 8700,
+        "endMs": 8960
+      },
+      {
+        "id": 25,
+        "text": "out",
+        "startMs": 9000,
+        "endMs": 9260
+      },
+      {
+        "id": 26,
+        "text": "and",
+        "startMs": 9300,
+        "endMs": 9560
+      },
+      {
+        "id": 27,
+        "text": "went",
+        "startMs": 9600,
+        "endMs": 9860
+      },
+      {
+        "id": 28,
+        "text": "straight",
+        "startMs": 9900,
+        "endMs": 10160
+      },
+      {
+        "id": 29,
+        "text": "home",
+        "startMs": 10200,
+        "endMs": 10460
+      },
+      {
+        "id": 30,
+        "text": "after",
+        "startMs": 10500,
+        "endMs": 10760
+      },
+      {
+        "id": 31,
+        "text": "that.",
+        "startMs": 10800,
+        "endMs": 11060
+      }
+    ],
+    "cues": [
+      {
+        "firstWord": 0,
+        "lastWord": 8,
+        "text": "He was six foot ten, towering over everyone in"
+      },
+      {
+        "firstWord": 9,
+        "lastWord": 10,
+        "text": "the room."
+      },
+      {
+        "firstWord": 11,
+        "lastWord": 19,
+        "text": "We felt his presence from across the room, even"
+      },
+      {
+        "firstWord": 20,
+        "lastWord": 22,
+        "text": "near the door."
+      },
+      {
+        "firstWord": 23,
+        "lastWord": 31,
+        "text": "I walked out and went straight home after that."
+      }
+    ]
+  },
+  "output": {
+    "events": [
+      {
+        "variant": "height",
+        "anchor_first": 2,
+        "anchor_last": 4,
+        "hold_through": 10,
+        "scene_id": "room",
+        "priority": 2,
+        "label_a": "speaker",
+        "label_b": "person",
+        "label_c": "",
+        "gloss": ""
+      },
+      {
+        "variant": "presence",
+        "anchor_first": 12,
+        "anchor_last": 18,
+        "hold_through": 22,
+        "scene_id": "room",
+        "priority": 3,
+        "label_a": "speaker",
+        "label_b": "person",
+        "label_c": "",
+        "gloss": ""
+      },
+      {
+        "variant": "exit",
+        "anchor_first": 24,
+        "anchor_last": 25,
+        "hold_through": 31,
+        "scene_id": "room",
+        "priority": 2,
+        "label_a": "speaker",
+        "label_b": "",
+        "label_c": "",
+        "gloss": ""
+      }
+    ]
+  }
+}

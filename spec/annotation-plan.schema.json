@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variant": {
+            "type": "string",
+            "enum": ["definition", "height", "weight", "ratio", "across", "near", "approach", "presence", "exit", "enter", "drop", "rise", "cause", "sequence", "branch", "contrast"]
+          },
+          "anchor_first": { "type": "integer" },
+          "anchor_last": { "type": "integer" },
+          "hold_through": { "type": "integer" },
+          "scene_id": { "type": "string" },
+          "priority": { "type": "integer", "enum": [1, 2, 3] },
+          "label_a": { "type": "string" },
+          "label_b": { "type": "string" },
+          "label_c": { "type": "string" },
+          "gloss": { "type": "string" }
+        },
+        "required": ["variant", "anchor_first", "anchor_last", "hold_through", "scene_id", "priority", "label_a", "label_b", "label_c", "gloss"]
+      }
+    }
+  },
+  "required": ["events"]
+}
