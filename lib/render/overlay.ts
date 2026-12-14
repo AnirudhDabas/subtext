@@ -64,9 +64,13 @@ export function layout(
   t: number,
   preview: boolean,
 ) {
+  const square = !!p.review && Math.abs(w - h) < 1;
   const portrait = w < h,
-    font = Math.max(13, Math.min(preview ? 32 : Infinity, 0.0435 * Math.min(w, h)));
-  const max = Math.max(1, w * (portrait ? 0.9 : 0.86) - 0.56 * font);
+    font = Math.max(
+      13,
+      Math.min(preview ? 32 : Infinity, (square ? 0.0415 : 0.0435) * Math.min(w, h)),
+    );
+  const max = Math.max(1, w * (portrait ? 0.9 : square ? 0.89 : 0.86) - 0.56 * font);
   c.font = "600 " + font + "px Inter, sans-serif";
   const key = [w, h, font].join("/");
   let saved = cache.get(c);
@@ -81,7 +85,29 @@ export function layout(
   }
   let pages = saved.pages.get(cue.id);
   if (!pages) {
-    pages = wrap(c, saved.words.slice(cue.firstWord, cue.lastWord + 1), max);
+    const span = saved.words.slice(cue.firstWord, cue.lastWord + 1);
+    if (p.review) {
+      const lines = cue.text.split("\n");
+      if (lines.length === 1 && c.measureText(cue.text).width > max) {
+        const tokens = cue.text.split(" ");
+        let best = Infinity;
+        for (let i = 1; i < tokens.length; i++) {
+          const pair = [tokens.slice(0, i).join(" "), tokens.slice(i).join(" ")];
+          const score = Math.max(...pair.map((s) => c.measureText(s).width));
+          if (score < best) {
+            best = score;
+            lines.splice(0, 2, ...pair);
+          }
+        }
+      }
+      pages = [
+        {
+          at: cue.startMs,
+          lines,
+          width: Math.min(max, Math.max(...lines.map((s) => c.measureText(s).width))),
+        },
+      ];
+    } else pages = wrap(c, span, max);
     saved.pages.set(cue.id, pages);
   }
   const page = pages.findLast((x) => x.at <= t) ?? pages[0];
@@ -137,8 +163,17 @@ export function drawOverlay(
   });
   const e = mode === "enhanced" && p.scenes.find((x) => x.startMs <= t && x.endMs > t);
   if (e && visualH >= 26 && visualW >= 54) {
-    c.translate(w / 2, top - Math.max(4, h * 0.012));
-    illustrate(c, e, t, visualW, visualH, reduced);
+    const slot = p.review?.placements.find((x) => x.id === e.id)?.slot;
+    const side = slot === "left" || slot === "right";
+    const size = side ? Math.min(w * 0.213, h * 0.28) : visualW;
+    const y = side ? h * 0.43 : top - Math.max(4, h * 0.012);
+    if (size >= 58 && y < top) {
+      c.translate(side ? w * (slot === "right" ? 0.842 : 0.158) : w / 2, y);
+      const earlier = p.scenes.some(
+        (x) => x.sceneId === e.sceneId && x.endMs <= t && x.variant === "height",
+      );
+      illustrate(c, e, t, size, visualH, reduced, earlier);
+    }
   }
   c.restore();
 }

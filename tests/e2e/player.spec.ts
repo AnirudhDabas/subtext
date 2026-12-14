@@ -100,12 +100,14 @@ for (const mobile of [false, true])
     for (const name of ["Download captions", "Download project"]) {
       const download = p.waitForEvent("download");
       await p.getByText(name).click();
-      await (await download).saveAs("artifacts/" + (await download).suggestedFilename());
+      await (await download).saveAs(
+        "artifacts/test-downloads/" + (await download).suggestedFilename(),
+      );
     }
     await p.getByLabel("Project file").setInputFiles(root + "story.json");
     await expect(p.getByText(/Invalid project/)).toBeVisible();
     await shot(p, "error" + suffix);
-    await p.getByLabel("Project file").setInputFiles("artifacts/captions.vtt");
+    await p.getByLabel("Project file").setInputFiles("artifacts/test-downloads/captions.vtt");
     await expect(p.getByText("Local WebVTT captions.")).toBeVisible();
     await expect
       .poll(() =>

@@ -1,3 +1,4 @@
+import { reviewSchema, reviewedCues, type Review } from "./review";
 import { z } from "zod";
 import {
   corrected,
@@ -20,6 +21,7 @@ const envelope = z.strictObject({
   media,
   transcript,
   corrections: patches,
+  review: reviewSchema.optional(),
   cues: z.array(z.unknown()).max(900),
   scenes: z.array(z.unknown()).max(10),
   enhancement: z.strictObject({
@@ -38,6 +40,7 @@ export function project(
   fixes: Fixes = [],
   scenes: Scene[] = [],
   status: Project["enhancement"]["status"] = "not-run",
+  review?: Review,
 ): Project {
   if (t.durationMs !== m.durationMs) throw Error("Timing mismatch");
   return {
@@ -48,7 +51,10 @@ export function project(
     media: m,
     transcript: t,
     corrections: fixes,
-    cues: cues(corrected(t, fixes).words, m.durationMs),
+    ...(review ? { review } : {}),
+    cues: review
+      ? reviewedCues(corrected(t, fixes), review)
+      : cues(corrected(t, fixes).words, m.durationMs),
     scenes,
     enhancement: status === "ready" ? { status, model: MODEL } : { status },
   };
@@ -87,7 +93,14 @@ export function verify(input: unknown, m: Media) {
       gloss: e.gloss,
     };
   });
-  const scenes = p.enhancement.status === "ready" ? compileScenes(t, { events }) : [];
+  const scenes = p.enhancement.status === "ready" ? compileScenes(t, { events }, p.review) : [];
+  if (
+    p.review &&
+    (p.review.sha256 !== m.sha256 ||
+      p.review.placements.length !== scenes.length ||
+      scenes.some((s) => !p.review?.placements.some((x) => x.id === s.id)))
+  )
+    throw Error("Mismatched review");
   const rebuilt = project(
     m,
     p.transcript,
@@ -95,6 +108,7 @@ export function verify(input: unknown, m: Media) {
     p.corrections,
     scenes,
     p.enhancement.status,
+    p.review,
   );
   if (!matches(rebuilt, p)) throw Error("Invalid project");
   return rebuilt;

@@ -1,3 +1,4 @@
+import type { Review } from "../core/review";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -7,8 +8,14 @@ import { cues } from "../core/cues";
 import { maxEvents, compileScenes } from "../core/plan";
 import { validate } from "../media/wav";
 import { Problem, read } from "./http";
-async function request(key: string, path: string, body: FormData | string, signal?: AbortSignal) {
-  const timer = AbortSignal.timeout(45000);
+async function request(
+  key: string,
+  path: string,
+  body: FormData | string,
+  signal?: AbortSignal,
+  timeout = 45000,
+) {
+  const timer = AbortSignal.timeout(timeout);
   const headers = new Headers({ Authorization: "Bearer " + key });
   if (typeof body === "string") headers.set("Content-Type", "application/json");
   try {
@@ -22,6 +29,13 @@ async function request(key: string, path: string, body: FormData | string, signa
     });
     if (!r.ok) {
       void r.body?.cancel();
+      if (r.status === 400 || r.status === 422) {
+        throw new Problem(
+          502,
+          "invalid_request",
+          "Cohere rejected the request (HTTP " + r.status + ").",
+        );
+      }
       if (r.status === 429) {
         const secs = Number(r.headers.get("retry-after"));
         throw new Problem(
@@ -34,7 +48,12 @@ async function request(key: string, path: string, body: FormData | string, signa
       }
       if ([401, 403].includes(r.status))
         throw new Problem(503, "access", "Check Cohere credentials and model access.");
-      throw new Problem(502, "upstream", "Cohere could not process the request.", r.status >= 500);
+      throw new Problem(
+        502,
+        "upstream",
+        "Cohere HTTP " + r.status + ". Check request and access.",
+        r.status >= 500,
+      );
     }
     return JSON.parse(new TextDecoder().decode(await read(r, 1024 * 1024))) as unknown;
   } catch (e) {
@@ -44,26 +63,45 @@ async function request(key: string, path: string, body: FormData | string, signa
     throw new Problem(502, "provider", "Cohere request failed.", true);
   }
 }
-export async function transcribe(key: string, wav: Uint8Array, signal?: AbortSignal) {
+export type Memo = (identity: unknown, run: () => Promise<unknown>) => Promise<unknown>;
+const uncached: Memo = (_, run) => run();
+export async function transcribe(
+  key: string,
+  wav: Uint8Array,
+  signal?: AbortSignal,
+  memo: Memo = uncached,
+) {
   const ms = validate(wav);
   const form = new FormData();
-  for (const [k, v] of Object.entries({
+  const settings = {
     model: ASR,
     language: "en",
     transcript_mode: "verbatim",
     response_format: "verbose_json",
     "timestamp_granularities[]": "word",
-  }))
-    form.append(k, v);
+  };
+  for (const [k, v] of Object.entries(settings)) form.append(k, v);
   form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "audio.wav");
-  const raw = await request(key, "audio/transcriptions", form, signal);
+  const raw = await memo({ ...settings, pcm: "mono16k-s16-v1" }, async () => {
+    const raw = (await request(key, "audio/transcriptions", form, signal)) as Record<
+      string,
+      unknown
+    >;
+    return { duration: raw.duration, language: raw.language, text: raw.text, words: raw.words };
+  });
   try {
     return normalize(raw, ms);
   } catch {
     throw new Problem(502, "timestamps", "Missing or invalid word timings. Check your audio.");
   }
 }
-export async function annotate(key: string, t: Transcript, signal?: AbortSignal) {
+export async function annotate(
+  key: string,
+  t: Transcript,
+  signal?: AbortSignal,
+  memo: Memo = uncached,
+  review?: Review,
+) {
   if (!t.words.length) return [];
   const input = {
     language: t.language,
@@ -93,26 +131,44 @@ export async function annotate(key: string, t: Transcript, signal?: AbortSignal)
     ],
     response_format: { type: "json_object", schema },
     temperature: 0.1,
-    thinking: { type: "disabled" },
-    max_tokens: 2500,
+
+    thinking: { type: "enabled", token_budget: 1200 },
+    max_tokens: 4000,
   };
-  const raw = await request(key, "chat", JSON.stringify(body), signal);
   try {
-    const result = z
-      .object({
-        finish_reason: z.string(),
-        message: z.object({
-          content: z.array(z.object({ type: z.string(), text: z.string().optional() })).max(100),
-        }),
-      })
-      .parse(raw);
-    if (result.finish_reason.toUpperCase() !== "COMPLETE") throw Error();
-    const text = result.message.content
-      .filter((x) => x.type === "text")
-      .map((x) => x.text)
-      .join("");
-    return compileScenes(t, JSON.parse(text));
-  } catch {
+    const plan = await memo(body, async () => {
+      const raw = await request(
+        key,
+        "chat",
+        JSON.stringify(body),
+        signal,
+        memo === uncached ? 45000 : 125000,
+      );
+      const result = z
+        .object({
+          finish_reason: z.string(),
+          message: z.object({
+            content: z.array(z.object({ type: z.string(), text: z.string().optional() })).max(100),
+          }),
+        })
+        .parse(raw);
+      if (result.finish_reason.toUpperCase() !== "COMPLETE")
+        throw new Problem(
+          502,
+          "incomplete",
+          result.finish_reason.toUpperCase() === "MAX_TOKENS"
+            ? "Command reached its token budget."
+            : "Command did not complete its plan.",
+        );
+      const text = result.message.content
+        .filter((x) => x.type === "text")
+        .map((x) => x.text)
+        .join("");
+      return JSON.parse(text);
+    });
+    return compileScenes(t, plan, review);
+  } catch (err) {
+    if (err instanceof Problem) throw err;
     throw new Problem(502, "plan", "No usable visual plan. Standard captions are available.", true);
   }
 }

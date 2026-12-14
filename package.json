@@ -10,6 +10,7 @@
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
     "lint": "biome lint app lib tests scripts --diagnostic-level=warn",
+    "verify:master": "tsx scripts/verify-master.ts",
     "test:export": "tsx scripts/verify-export.ts",
     "prepare:clip": "tsx scripts/prepare-clip.ts",
     "render:clip": "tsx scripts/render-clip.ts",

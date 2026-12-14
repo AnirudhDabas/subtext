@@ -1,8 +1,6 @@
 # subtext
 
-Captions that illustrate what is being said.
-
-Subtext is a video player with Off, Standard and Enhanced caption modes. Enhanced can add a short definition, scale drawing, spatial sketch, action or diagram above a caption. The words and playback position stay the same when you switch modes.
+Subtext is a video player with Off, Standard and Enhanced caption modes. Standard preserves speech. Enhanced can add a small drawing above or beside the captions when a size, action or spatial relationship is easier to see than read. Related scenes reuse the same figures. Dialogue can run without any illustrations.
 
 ## Run locally
 
@@ -14,49 +12,41 @@ pnpm generate:fixtures
 pnpm dev
 ```
 
-Open [the player](http://127.0.0.1:3000) or try the development [story](http://127.0.0.1:3000/?fixture=story) and [technical example](http://127.0.0.1:3000/?fixture=concept). Both use original test patterns, tones and manually timed synthetic captions. Fixture generation is optional. No authorized recording is bundled.
+Open [the player](http://127.0.0.1:3000). The optional development [story](http://127.0.0.1:3000/?fixture=story) and [technical example](http://127.0.0.1:3000/?fixture=concept) use original test patterns, tones and manually timed captions. No podcast footage is distributed.
 
-Open an MP4 or WebM and import its matching project JSON for offline playback. Plain WebVTT imports use native captions. Focus the player for Space, arrow keys, C, M and F. Settings include speed, static visuals and a transcript with seek buttons.
+Open a video and import its matching project JSON to play offline. Plain WebVTT uses native captions. Focus the player for Space, arrows, C, M and F. Settings include speed, static visuals and a transcript with seek buttons.
 
-## Generate captions
+## Process speech
 
-Copy `.env.example` to `.env.local`. Set `SUBTEXT_LIVE_MODE=local`, your server-only `COHERE_API_KEY` and a random `SUBTEXT_SIGNING_SECRET` of at least 32 characters. Generate one with `node -p "require('crypto').randomBytes(32).toString('hex')"`. Restart the loopback server.
+Copy `.env.example` to `.env.local`. Set `SUBTEXT_LIVE_MODE=local`, your server-only `COHERE_API_KEY` and a random `SUBTEXT_SIGNING_SECRET` of at least 32 characters. Generate one with `node -p "require('crypto').randomBytes(32).toString('hex')"`. Restart the loopback server and use the exact configured origin.
 
-1. Choose Generate captions. Mediabunny and Web Audio extract mono 16 kHz audio while retaining gaps. The video stays on your device.
-2. [Cohere Transcribe 2](https://docs.cohere.com/docs/transcribe) (`cohere-transcribe-2.0`) returns verbatim words and timestamps. Standard becomes available immediately.
-3. [Command A+](https://docs.cohere.com/docs/command-a-plus) (`command-a-plus-05-2026`) proposes sparse events from the transcript. Code checks anchors, parses measurements and resolves conflicts. A failed plan leaves Standard usable.
-4. Playback and MP4 export draw the same Canvas paths from media time. Neither calls a model.
+1. Generate captions extracts mono 16 kHz audio using Mediabunny and Web Audio. Timestamped buffers preserve silence and delayed starts. Video stays local.
+2. [Cohere Transcribe 2](https://docs.cohere.com/docs/transcribe) (`cohere-transcribe-2.0`) returns verbatim words with timestamps. Standard is available immediately.
+3. [Command A+](https://docs.cohere.com/docs/command-a-plus) (`command-a-plus-05-2026`) receives the transcript and proposes structured events. Code checks anchors, parses quantities and schedules nonoverlapping scenes. Failed planning leaves Standard usable.
+4. Playback and local export draw the same Canvas paths from media time. Neither calls a model.
 
-Correct up to ten words locally. Changes clear visuals. A signed transcript permits two planning attempts within 30 minutes, including the original. Imported projects require fresh processing for a new plan. JSON includes the original words and corrections. Treat downloads as private.
+Up to ten local word corrections keep the original timings and clear stale scenes. A signed transcript allows two planning attempts within 30 minutes. Imported projects require fresh processing to replan.
 
-## Prepare and render
+## Prepare and export
 
-Use recordings you can process and share. The first two commands call Cohere directly and may incur charges outside web quotas. Supply canonical mono 16 kHz PCM16 WAV for the smoke test.
-
-```sh
-pnpm check:live --audio media-private/sample.wav
-pnpm prepare:clip --video media-private/clip.mp4 --out artifacts/clip.project.json
-pnpm render:clip --video media-private/clip.mp4 --project artifacts/clip.project.json --out artifacts/clip.mp4 --mode enhanced
-pnpm build:demo --video media-private/clip.mp4 --project artifacts/clip.project.json --rights "Owner permission and source attribution"
-```
-
-A browser project download can replace preparation. Use `--mode standard` without visuals. Rendering checks SHA-256 and metadata, then streams overlays to FFmpeg at 30 fps. The installer packages supply binaries on supported systems. Set `FFMPEG_PATH` and `FFPROBE_PATH` in your shell to override them. Building a demo copies reviewed files into `public/demo`. Restart the app to serve them. Viewers need no inference.
-
-## Limits and verification
-
-English single-speaker clips, 0.5 to 90 seconds, 100 MiB. Use zero-origin square-pixel H.264/AAC MP4 or supported WebM. Browser decoders vary. Illustrations require human review. No diarization or fact checking.
-
-Live access defaults to disabled. Never expose local mode publicly. Public processing requires approved provider access, explicit public mode and approval flag, HTTPS origin, signing secret and shared Upstash Redis credentials. Global defaults are 12 calls per minute, 80 per day and 800 per rolling 30 days. Cancellation may still consume quota.
+Use media you have permission to process. CLI inference may incur charges outside web quotas.
 
 ```sh
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm exec playwright install chromium
-pnpm test:e2e
-pnpm render:clip --video artifacts/fixtures/delayed.mp4 --project artifacts/fixtures/delayed.json --out artifacts/delayed.mp4 --mode enhanced
-pnpm test:export
+pnpm prepare:clip --video media-private/clip.mp4 --out artifacts/clip.json
+pnpm render:clip --video media-private/clip.mp4 --project artifacts/clip.json --out artifacts/clip.mp4 --mode enhanced
+pnpm verify:master --video media-private/clip.mp4 --project artifacts/clip.json --out artifacts/clip.mp4
 ```
 
-Tested with synthetic media, Chromium, mocked HTTP contracts and local H.264/AAC export. Live Cohere and hosted Redis remain unverified. Inter is bundled under the [SIL Open Font License](public/fonts/LICENSE.txt). Controls use [Lucide](https://lucide.dev/license).
+A downloaded browser project can replace preparation. Use `--mode standard` without visuals. FFmpeg preserves supported constant frame rates and copies AAC. Other inputs use 30 fps or AAC encoding as needed. The long edge is capped at 1920 pixels. Master verification targets unscaled, source-rate AAC recordings. Installer packages provide binaries. Set `FFMPEG_PATH` and `FFPROBE_PATH` in your shell to override them.
+
+Prepare with `--transcriptOnly` to review speech first. Pass `--corrections fixes.json` with an array of `{id,text}` replacements. Optional `--review review.json` follows [the review schema](lib/core/review.ts) for cue breaks, overlapping speech, cuts, placement and bounded holds. The CLI caches private results under `artifacts/cohere-cache` by media hash and request settings. Use `--cacheOnly` to prohibit network calls. Delete local artifacts when no longer needed.
+
+## Limits and checks
+
+English clips, 0.5 to 90 seconds, 100 MiB. Use zero-origin square-pixel H.264/AAC MP4 or supported WebM. Review overlapping voices, names and interpretations manually. No diarization or fact checking.
+
+Live access defaults to disabled. Public mode requires approved access, HTTPS origin, explicit approval, secrets and shared Upstash Redis quotas. Never expose local mode publicly.
+
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm exec playwright install chromium` and `pnpm test:e2e`. Both pinned models and a reviewed 56.064-second export were exercised locally. Hosted Redis remains unverified.
+
+[Inter](public/fonts/LICENSE.txt) and [Lucide](public/lucide-LICENSE.txt) are bundled locally.

@@ -384,6 +384,9 @@ dialog h2 {
   .frame {
     height: calc((100vw - 28px) * 0.5625);
   }
+  .frame:has(:where(video.square)) {
+    height: min(calc(100vw - 28px), 70svh);
+  }
   .frame:has(:where(video.portrait)) {
     height: min(calc((100vw - 28px) * 1.778), 65svh);
   }

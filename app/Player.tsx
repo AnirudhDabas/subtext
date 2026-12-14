@@ -236,6 +236,10 @@ export function Player({ external, src, project, mode, choose, loaded, failed }:
               "portrait",
               e.currentTarget.videoHeight > e.currentTarget.videoWidth,
             );
+            e.currentTarget.classList.toggle(
+              "square",
+              e.currentTarget.videoHeight === e.currentTarget.videoWidth,
+            );
             length(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0);
             loaded(e.currentTarget);
           }}

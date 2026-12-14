@@ -20,6 +20,21 @@ main(async () => {
   if (!/\.mp4$/i.test(out)) throw Error("Choose an .mp4 output");
   if (!GlobalFonts.registerFromPath("public/fonts/inter.woff", "Inter"))
     throw Error("Unable to load Inter.");
+  const streamsIn = inspect(video).streams;
+  const original = streamsIn.find((s) => s.codec_type === "video");
+  const audio = streamsIn.find((s) => s.codec_type === "audio");
+  const [num, den] = (original?.avg_frame_rate ?? "").split("/").map(Number);
+  const sourceRate =
+    original &&
+    original.avg_frame_rate === original.r_frame_rate &&
+    num / den >= 15 &&
+    num / den <= 60 &&
+    Number(original.nb_frames) > 0 &&
+    Math.abs((Number(original.nb_frames) * den) / num - Number(original.duration)) < 0.002 &&
+    Number(original.start_time) === 0;
+  const rate = sourceRate ? original.avg_frame_rate : "30";
+  const fps = sourceRate ? num / den : 30;
+  const count = sourceRate ? Number(original.nb_frames) : Math.ceil((m.durationMs * fps) / 1000);
   const k = Math.min(1, 1920 / Math.max(m.width, m.height));
   const w = 2 * Math.floor((m.width * k) / 2),
     h = 2 * Math.floor((m.height * k) / 2);
@@ -40,15 +55,17 @@ main(async () => {
       "-video_size",
       w + "x" + h,
       "-framerate",
-      "30",
+      rate,
       "-i",
       "pipe:0",
       "-filter_complex",
-      "[0:v:0]fps=30:start_time=0,scale=" +
+      "[0:v:0]" +
+        (sourceRate ? "" : "fps=30:start_time=0,") +
+        "scale=" +
         w +
         ":" +
         h +
-        ",setsar=1[base];[base][1:v:0]overlay=0:0:format=yuv420[out]",
+        ",setsar=1[base];[base][1:v:0]overlay=0:0:format=yuv420:eof_action=pass[out]",
       "-map",
       "[out]",
       "-map",
@@ -64,9 +81,7 @@ main(async () => {
       "-pix_fmt",
       "yuv420p",
       "-c:a",
-      "aac",
-      "-b:a",
-      "160k",
+      ...(audio?.codec_name === "aac" ? ["copy"] : ["aac", "-b:a", "160k"]),
       "-movflags",
       "+faststart",
       "-t",
@@ -77,11 +92,11 @@ main(async () => {
   );
   ff.stderr.resume();
   async function* frames() {
-    for (let n = 0; n < Math.ceil(m.durationMs * 0.03); n++) {
+    for (let n = 0; n < count; n++) {
       drawOverlay(
         c as unknown as CanvasRenderingContext2D,
         p,
-        Math.round((1000 * n) / 30),
+        Math.round((1000 * n) / fps),
         w,
         h,
         mode === "standard" ? "standard" : "enhanced",
@@ -97,7 +112,14 @@ main(async () => {
     if (code !== 0) throw Error();
     const { streams, format } = inspect(temp);
     if (
-      !streams.some((s) => s.codec_name === "h264" && s.width === w && s.height === h) ||
+      !streams.some(
+        (s) =>
+          s.codec_name === "h264" &&
+          s.width === w &&
+          s.height === h &&
+          s.pix_fmt === "yuv420p" &&
+          (!sourceRate || (s.avg_frame_rate === rate && Number(s.nb_frames) === count)),
+      ) ||
       !streams.some((s) => s.codec_name === "aac") ||
       Math.abs(Number(format.duration) * 1000 - m.durationMs) > 100
     )

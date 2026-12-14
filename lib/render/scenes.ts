@@ -1,3 +1,4 @@
+import { cast, smooth, clamp } from "./actors";
 import { concepts, type Scene } from "../core/plan";
 type Context = CanvasRenderingContext2D;
 const accent = "#ffc88a",
@@ -11,12 +12,14 @@ export function illustrate(
   width: number,
   height: number,
   reduced: boolean,
+  established = false,
 ) {
   const elapsed = ms - e.startMs,
     life = e.endMs - e.startMs;
   const p = reduced ? 0.82 : ease((elapsed - 80) / Math.min(820, life * 0.68));
   c.globalAlpha = reduced ? 1 : Math.min(ease(elapsed / 180), ease((life - elapsed) / 150));
   const v = e.variant;
+  const u = reduced ? 0.62 : clamp(elapsed / life);
   c.lineCap = "round";
   c.lineJoin = "round";
   function text(s: string, x: number, y: number, max: number, size: number) {
@@ -38,6 +41,79 @@ export function illustrate(
   const k = Math.min(width / 240, height / 116);
   c.scale(k, k);
   c.translate(0, -115);
+  const { walker, broad, mark, dot } = cast(c);
+  const ground = () => mark("M-109 107 Q-28 105 109 107", white, 2.4);
+  if (v === "height" && !e.quantity) {
+    ground();
+    const rise = smooth((u - 0.07) / 0.31);
+    broad(48, rise, Math.sin(u * Math.PI));
+    walker(-52, smooth((u - 0.18) / 0.22), 0.6 * smooth((u - 0.26) / 0.17));
+    return;
+  }
+  if (v === "weight" && established && e.quantity) {
+    ground();
+    broad(51, 1, Math.sin(u * Math.PI));
+    c.save();
+    c.translate(-51, 9 * (1 - smooth(u / 0.23)));
+    mark("M-17 34 C-18 6 18 6 17 34", white, 5);
+    mark(
+      "M-37 35 L37 35 Q43 35 44 43 L52 88 Q52 96 43 96 L-43 96 Q-52 96 -52 88 L-44 43 Q-43 35 -37 35Z",
+      white,
+      3.5,
+      ink,
+    );
+    if (26 * k >= 12) text(e.quantity.sourceLabel.replace(/ pounds?$/i, " lb"), 0, 65, 94, 26);
+    c.restore();
+    return;
+  }
+  if (v === "exit" || v === "enter") {
+    const phase = v === "exit" ? u : 1 - u;
+    const open = 1 - smooth((phase - 0.71) / 0.17);
+    const travel = smooth((phase - 0.17) / 0.58);
+    const turn = 1 - 2 * smooth((phase - 0.09) / 0.1);
+    mark("M-105 107 L83 107", white, 2.6);
+    mark("M-93 105 L-93 11 L-37 11 L-37 105", accent, 4, ink);
+    c.save();
+    c.beginPath();
+    c.rect(-91, 0, 213, 109);
+    c.clip();
+    walker(
+      36 - 154 * travel,
+      (1 - smooth(phase / 0.2)) * 0.9,
+      0,
+      turn,
+      travel * 4 * Math.PI,
+      Math.sin(Math.PI * travel),
+    );
+    c.restore();
+    const edge = -38 - 67 * open;
+    mark(
+      "M-93 12 L" + edge + " " + (12 + 12 * open) + " L" + edge + " 105 L-93 105 Z",
+      accent,
+      3.5,
+      ink,
+    );
+    if (open < 0.85) dot(edge - 9, 63, 3.2, accent);
+    if (phase > 0.86 && phase < 0.96 && !reduced) {
+      mark("M-26 22 L-19 17 M-25 31 L-15 31", white, 2.8);
+    }
+    return;
+  }
+  if ((v === "across" && established) || v === "presence") {
+    ground();
+    broad(68, 1, Math.sin(u * Math.PI));
+    const step = smooth((u - 0.48) / 0.2);
+    walker(-67 - 19 * step, 0.7, step - 0.4 * smooth((u - 0.67) / 0.2), 1, step * Math.PI, step);
+    for (let i = 0; i < 3; i++) {
+      const wave = clamp((u - 0.07 - i * 0.078) / 0.57);
+      c.save();
+      c.globalAlpha *= smooth(wave * 5) * (1 - smooth((wave - 0.72) / 0.28));
+      c.translate(24 - 88 * wave, 50);
+      mark("M0 -16 Q-13 0 0 16", accent, 3.4);
+      c.restore();
+    }
+    return;
+  }
   const line = (points: number[], color = white, size = 5) => {
     c.beginPath();
     c.moveTo(points[0], points[1]);
@@ -124,22 +200,11 @@ export function illustrate(
     line([0, v === "drop" ? 14 : 97, 0, y], white, 3);
     circle(0, y, 13, accent);
     line([-43, 106, 43, 106]);
-  } else if (v === "exit" || v === "enter") {
-    const x = v === "exit" ? 66 : -66;
-    line([x - 23, 103, x - 23, 13, x + 23, 13, x + 23, 103], accent);
-    line([x - 23, 13, x - 41, 22, x - 41, 104, x - 23, 103], accent, 4);
-    actor(-65 + 130 * p, 104, false, 7 * Math.sin(p * 4 * Math.PI));
   } else {
     const x = v === "near" ? -1 : v === "approach" ? -81 + 84 * p : -81;
     line([-105, 105, 105, 105], white, 3);
     actor(x, 101, false);
     actor(v === "near" ? 58 : 81, 101, true);
-    if (v === "presence")
-      for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.arc(64, 56, 28 + 19 * i + 28 * p, 2.72, 3.56);
-        stroke(accent, 4);
-      }
     if (v === "across") line([-47, 63, 47, 63], accent, 3);
   }
 }

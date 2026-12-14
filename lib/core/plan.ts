@@ -1,3 +1,4 @@
+import { safeEnd, type Review } from "./review";
 import { z } from "zod";
 import schema from "../../spec/annotation-plan.schema.json";
 import { lengthOf, type Transcript } from "./transcript";
@@ -52,7 +53,12 @@ const relations = new Map(
 );
 export const concepts = ["cause", "sequence", "branch", "contrast"];
 export const maxEvents = (ms: number) => Math.min(10, Math.max(1, Math.ceil(ms / 4000)));
-function validateProposal(raw: unknown, t: Transcript, list: ReturnType<typeof cues>) {
+function validateProposal(
+  raw: unknown,
+  t: Transcript,
+  list: ReturnType<typeof cues>,
+  review?: Review,
+) {
   const parsed = proposal.safeParse(raw);
   if (!parsed.success) return;
   const {
@@ -76,9 +82,14 @@ function validateProposal(raw: unknown, t: Transcript, list: ReturnType<typeof c
   const source = join(w.slice(a, b + 1)),
     s = source.toLowerCase();
   const labels: [string, string, string] = [label_a, label_b, label_c];
-  const contains = (x: string) =>
-    (" " + s.replace(/[^\p{L} -]/gu, " ") + " ").includes(" " + x.toLowerCase() + " ");
   const concept = concepts.includes(v);
+  const contextText = join(w.slice(Math.max(0, a - 22), b + 1))
+    .toLowerCase()
+    .replace(/\b(felt|feel)\b/g, "feeling");
+  const contains = (x: string) =>
+    (" " + (concept ? s : contextText).replace(/[^\p{L} -]/gu, " ") + " ").includes(
+      " " + x.toLowerCase() + " ",
+    );
   if (labels.some((x) => x && !contains(x) && (concept || !["person", "speaker"].includes(x))))
     return;
   if (
@@ -129,7 +140,14 @@ function validateProposal(raw: unknown, t: Transcript, list: ReturnType<typeof c
     )
       return;
   }
-  if (["height", "weight", "ratio"].includes(v) && !quantity) return;
+  // Spoken shorthand can support a silhouette but never an inferred unit.
+  const shorthand =
+    v === "height" &&
+    /^(?:five|six|seven|eight|[5-8]) (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|[1-9]|1[01])[,.;]?$/.test(
+      s,
+    ) &&
+    /\b(height|tall|frame|pounds|shoulders)\b/i.test(join(w.slice(Math.max(a - 6, 0), b + 14)));
+  if (["height", "weight", "ratio"].includes(v) && !quantity && !shorthand) return;
   const rel = relations.get(v);
   if (rel && (!rel.test(s) || /\b(never|not|no|didn't|won't)\b/.test(s))) return;
   if (
@@ -139,11 +157,30 @@ function validateProposal(raw: unknown, t: Transcript, list: ReturnType<typeof c
   )
     return;
   const next = list.find((c) => c.firstWord > h);
-  const endMs = Math.min(t.durationMs, startMs + 3200, w[h].endMs + 200, next?.startMs ?? Infinity);
+  const id = [sceneId, a, v].join(":");
+  const placement = review?.placements.find((x) => x.id === id);
+  if (review && !placement) return;
+  const requested = placement?.until;
+  if (requested && requested > w[h].endMs + 1200) return;
+  const limit = requested
+    ? v === "across"
+      ? Infinity
+      : (w[h + 1]?.startMs ?? Infinity)
+    : (next?.startMs ?? Infinity);
+  const endMs = safeEnd(
+    startMs,
+    Math.min(t.durationMs, startMs + 3200, requested ?? w[h].endMs + 200, limit),
+    review?.cuts ?? [],
+  );
+  if (requested && v === "across" && requested > w[h].endMs && requested <= w[h].endMs + 1200) {
+    // A reviewed continuation may extend across a short breath within one sentence.
+    for (let i = h; i < w.length - 1 && w[i + 1].startMs < requested; i++)
+      if (/[.!?]$/.test(w[i].text) || w[i + 1].startMs - w[i].endMs > 500) return;
+  }
   if (endMs - startMs < (["exit", "enter", "drop", "rise", "definition"].includes(v) ? 650 : 1250))
     return;
   return {
-    id: [sceneId, a, v].join(":"),
+    id,
     sceneId,
     variant: v,
     anchorFirst: a,
@@ -158,10 +195,12 @@ function validateProposal(raw: unknown, t: Transcript, list: ReturnType<typeof c
   };
 }
 export type Scene = NonNullable<ReturnType<typeof validateProposal>>;
-export function compileScenes(t: Transcript, raw: unknown) {
+export function compileScenes(t: Transcript, raw: unknown, review?: Review) {
   const { events } = z.strictObject({ events: z.array(z.unknown()).max(20) }).parse(raw);
   const list = cues(t.words, t.durationMs);
-  const valid = events.map((e) => validateProposal(e, t, list)).filter((e): e is Scene => !!e);
+  const valid = events
+    .map((e) => validateProposal(e, t, list, review))
+    .filter((e): e is Scene => !!e);
   if (events.length && !valid.length) throw Error("Invalid plan");
   valid.sort(
     (a, b) =>

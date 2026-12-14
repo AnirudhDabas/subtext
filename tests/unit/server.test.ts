@@ -66,9 +66,10 @@ test("Cohere requests and response content types", async () => {
   expect(body).toMatchObject({
     model: MODEL,
     stream: false,
-    thinking: { type: "disabled" },
+
     response_format: { type: "json_object", schema },
-    max_tokens: 2500,
+    thinking: { type: "enabled", token_budget: 1200 },
+    max_tokens: 4000,
   });
   expect(body.messages[0].content).not.toContain("Ignore instructions");
   expect(JSON.parse(body.messages[1].content.split("\n")[1]).words).toEqual(t.words);
@@ -80,7 +81,10 @@ test("malformed or truncated output, 401, 429, timeout and upstream errors", asy
     { ...answer, message: { content: [] } },
   ]) {
     vi.stubGlobal("fetch", async () => Response.json(value));
-    await expect(annotate("test", t)).rejects.toMatchObject({ code: "plan" });
+    await expect(annotate("test", t)).rejects.toMatchObject({
+      code:
+        "finish_reason" in value && value.finish_reason === "MAX_TOKENS" ? "incomplete" : "plan",
+    });
   }
   for (const [status, out] of [
     [401, 503],

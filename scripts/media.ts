@@ -36,6 +36,9 @@ export const args = parseArgs({
     rights: str,
     audio: str,
     corrections: str,
+    cacheOnly: { type: "boolean" },
+    transcriptOnly: { type: "boolean" },
+    review: str,
     force: { type: "boolean" },
   },
 }).values;
@@ -66,6 +69,10 @@ export function load(m: Media) {
 type Stream = {
   codec_type: string;
   codec_name: string;
+  avg_frame_rate: string;
+  r_frame_rate: string;
+  nb_frames: string;
+  pix_fmt: string;
   width: number;
   height: number;
   sample_aspect_ratio?: string;
