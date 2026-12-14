@@ -18,6 +18,7 @@ export const beats = {
   store: ["drop", "tray", 990],
   retrieve: ["rise", "tray", 990],
   write: ["travel", "thread", 1100],
+  serve: ["travel", "cocktail", 900],
   pressure: ["compress", "press", 880],
   companions: ["travel", "pair", 1200],
   depart: ["travel", "exit", 1150],

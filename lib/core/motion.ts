@@ -31,6 +31,7 @@ export const drawings = [
   "thread",
   "link",
   "tray",
+  "cocktail",
 ] as const;
 const id = z.int().min(0).max(899);
 export const proposal = z.strictObject({

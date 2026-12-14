@@ -169,3 +169,26 @@ test("Command plans only structured events on numbered phrases and does not acce
     planMotion("unused", t, k.groups, async () => ({ events: [{ ...accent, code: "script" }] })),
   ).rejects.toMatchObject({ code: "plan" });
 });
+
+test("a counter slides into view over its anchor and clears after the beat", () => {
+  const event = proposal.parse({ ...accent, art: "cocktail", effect: "travel", holdMs: 720 });
+  const q = { ...p, kinetic: { ...k, events: [event] } };
+  const anchor = typeset(c, q).words[event.anchor];
+  const x = Math.round((anchor.x * 390) / 1080);
+  const y = Math.round((anchor.top * 390) / 1080);
+  function glass(ms: number) {
+    drawOverlay(c, q, ms, 390, 390, "enhanced");
+    const pixels = c.getImageData(x - 40, y - 45, 80, 37).data;
+    const gold = [];
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 205 && pixels[i + 1] > 155 && pixels[i + 2] < 150) gold.push((i / 4) % 80);
+    }
+    return gold;
+  }
+  const peak = glass(1040);
+  expect(peak.length).toBeGreaterThan(25);
+  expect(Math.max(...peak)).toBeGreaterThan(Math.max(...glass(676)) + 9);
+  expect(glass(599)).toEqual([]);
+  expect(glass(1320)).toEqual([]);
+  expect(glass(1040)).toEqual(peak);
+});

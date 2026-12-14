@@ -50,6 +50,9 @@ export function interact(c: Context, poses: Pose[], event: Accent, t: number) {
     }
   }
   switch (art) {
+    case "cocktail":
+      counter(c, u);
+      break;
     case "tray": {
       // The same folded card lands in a tray or lifts out on retrieval.
       const up = effect === "rise";
@@ -301,6 +304,77 @@ export function interact(c: Context, poses: Pose[], event: Accent, t: number) {
       }
       break;
     }
+  }
+  c.restore();
+}
+
+// A glass skims along the counter, then the liquid catches up with it.
+function counter(c: Context, u: number) {
+  const open = ease(u * 4);
+  const glide = ease((u - 0.05) / 0.55);
+  const stop = Math.sin(Math.PI * clamp((u - 0.39) / 0.29));
+  const settle = Math.sin(Math.PI * clamp((u - 0.62) / 0.28));
+  const tilt = 0.075 * stop - 0.035 * settle;
+  const slosh = -5 * (1 - glide) + 7 * stop - 3 * settle;
+
+  // Stagger the bottles behind the moving glass as it clears each position.
+  for (const [x, height, delay] of [
+    [-73, 84, 0.13],
+    [-45, 62, 0.21],
+  ]) {
+    c.save();
+    c.translate(x, -7);
+    c.scale(1, ease((u - delay) * 4.5));
+    path(
+      c,
+      ink,
+      paper,
+      4,
+      [-11, 0],
+      [-11, -height + 34],
+      [-11, -height + 28, -5, -height + 26, -5, -height + 20],
+      [-5, -height],
+      [5, -height],
+      [5, -height + 20],
+      [5, -height + 26, 11, -height + 28, 11, -height + 34],
+      [11, 0],
+    );
+    path(c, x === -73 ? gold : paper, "", 0, [-9, -14], [-9, -34], [9, -34], [9, -14]);
+    stroke(c, gold, 4, [-6, -height], [6, -height]);
+    c.restore();
+  }
+  stroke(c, paper, 6, [-94, -5], [-94 + 187 * open, -5]);
+  stroke(c, gold, 3, [-84, 2], [-84 + 165 * open, 2]);
+
+  c.save();
+  c.translate(-63 + 94 * glide + 3 * stop, -9);
+  c.scale(ease(u * 7), ease(u * 7));
+  stroke(c, paper, 5, [-18, 0], [18, 0]);
+  c.rotate(tilt);
+  stroke(c, paper, 5, [0, 0], [0, -35]);
+  path(c, ink, paper, 5, [-41, -83], [0, -34], [41, -83], [-41, -83]);
+  path(
+    c,
+    gold,
+    "",
+    0,
+    [-25 + slosh * 0.8, -70 + slosh],
+    [0, -70 - slosh * 0.55, 25 + slosh * 0.8, -70 - slosh],
+    [0, -41],
+  );
+  // A citrus wheel rides on the rim.
+  c.translate(29, -84);
+  c.rotate(0.27 * stop - 0.16 * settle);
+  c.beginPath();
+  c.arc(0, 0, 15, 0, Math.PI * 2);
+  c.fillStyle = gold;
+  c.fill();
+  c.strokeStyle = ink;
+  c.lineWidth = 3;
+  c.stroke();
+  for (let i = 0; i < 6; i++) {
+    c.rotate(Math.PI / 3);
+    path(c, "", ink, 2, [0, 0], [0, -10]);
   }
   c.restore();
 }

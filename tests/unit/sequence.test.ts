@@ -115,3 +115,8 @@ test("short action lead-ins stay inside a clause and respect the next event", as
   const stopped = await action(["Go!", "Then", "wait."]);
   expect(stopped.events[0].anchor).toBe(0);
 });
+
+test("a technical service cannot trigger the drinking venue drawing", async () => {
+  const planned = await run([item(1, "serve")]);
+  expect(planned.events[0].art).toBe("none");
+});
