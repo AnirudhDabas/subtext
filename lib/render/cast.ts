@@ -66,6 +66,7 @@ type Acting = {
   flex?: number;
   reach?: number;
   dip?: number;
+  press?: { lift: number; tilt: number };
 };
 export function actor(c: Context, x: number, y: number, size: number, pose: Acting = {}) {
   const {
@@ -78,6 +79,7 @@ export function actor(c: Context, x: number, y: number, size: number, pose: Acti
     flex = 0,
     reach = 0,
     dip = 0,
+    press,
   } = pose;
   c.save();
   c.translate(x, y);
@@ -120,7 +122,45 @@ export function actor(c: Context, x: number, y: number, size: number, pose: Acti
     [-stance - 6, 4],
   );
   const shoulder = big ? 28 + flex * 11 : 12;
+  // The bar passes behind the head. Hand positions share the bar's angle.
+  const barY = press ? -34 - 54 * press.lift : 0;
+  if (press) {
+    c.save();
+    c.translate(0, barY);
+    c.rotate(press.tilt);
+    stroke(c, paper, 6, [-79, 0], [79, 0]);
+    for (const side of [-1, 1]) {
+      for (const [offset, height, color] of [
+        [54, 21, gold],
+        [67, 14, paper],
+      ] as const) {
+        c.beginPath();
+        c.roundRect(side * offset - 6, -height, 12, 2 * height, 4);
+        c.fillStyle = color;
+        c.fill();
+        c.strokeStyle = ink;
+        c.lineWidth = 3;
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
   for (const side of [-1, 1]) {
+    if (press) {
+      const grip = side * 36;
+      const x = grip * Math.cos(press.tilt);
+      const y = barY + grip * Math.sin(press.tilt);
+      stroke(
+        c,
+        paper,
+        8,
+        [side * 9, -26],
+        [side * (39 - 15 * press.lift), -12 - 44 * press.lift],
+        [x, y],
+      );
+      oval(c, x, y, 6, 7, paper, 3);
+      continue;
+    }
     const arm = reach * (side === 1 ? 1 : 0.42);
     const ax = side * (shoulder + 4 + arm * 10 - stride * 10),
       ay = -2 - arm * 32;

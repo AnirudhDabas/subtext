@@ -104,6 +104,17 @@ export function interact(c: Context, poses: Pose[], event: Accent, t: number) {
       break;
     }
     case "weight": {
+      if (effect === "rise") {
+        const drive = smooth((u - 0.23) / 0.32);
+        const catchBar = Math.sin(Math.PI * clamp((u - 0.49) / 0.28));
+        const wobble = Math.sin(Math.PI * 2 * clamp((u - 0.44) / 0.52));
+        actor(c, 0, 0, 1.12 * ease(u * 6), {
+          dip: 11 * Math.sin(Math.PI * clamp((u - 0.06) / 0.32)) + 4 * catchBar,
+          look: 0.55 * drive,
+          press: { lift: drive + 0.06 * catchBar, tilt: 0.07 * wobble * (1 - u) * 2 },
+        });
+        break;
+      }
       const hit = Math.sin(Math.PI * clamp((u - 0.15) * 4));
       const y = -24 + 8 * hit;
       path(c, paper, ink, 3, [-52, 0], [-58, y], [58, y], [52, 0]);

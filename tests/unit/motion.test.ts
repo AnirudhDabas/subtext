@@ -89,6 +89,24 @@ test("every drawing follows seek and replay, Off clears and reduced motion stays
     expect(peak.equals(draw(1100))).toBe(true);
   }
 });
+test("overhead press lifts above its anchor and clears on the end frame", () => {
+  const event = proposal.parse({ ...accent, art: "weight", effect: "rise", intensity: 1 });
+  const q = { ...p, kinetic: { ...k, events: [event] } };
+  const anchor = typeset(c, q).words[event.anchor];
+  function barPixels(ms: number) {
+    drawOverlay(c, q, ms, 390, 390, "enhanced");
+    const x = Math.round((anchor.x * 390) / 1080);
+    const y = Math.round((anchor.top * 390) / 1080);
+    const pixels = c.getImageData(x - 34, y - 66, 68, 20).data;
+    return Array.from(pixels).filter((v, i) => i % 4 === 0 && v > 180).length;
+  }
+  expect(barPixels(760)).toBe(0);
+  const lifted = barPixels(1150);
+  expect(lifted).toBeGreaterThan(20);
+  expect(barPixels(1500)).toBe(0);
+  expect(barPixels(1150)).toBe(lifted);
+});
+
 test("log RMS normalization is bounded and uses the supplied sample window", () => {
   const samples = new Float32Array(16000);
   samples.fill(0.15, 3200, 6400);
